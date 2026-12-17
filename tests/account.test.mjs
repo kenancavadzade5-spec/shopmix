@@ -1,0 +1,135 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { profile, validate } from "../api/profile.mjs";
+import { Readable } from "node:stream";
+const origin = "https://getshopmix.com";
+const source = readFileSync(
+  new URL("../app/auth/[action]/route.js", import.meta.url),
+  "utf8",
+).replace(
+  /import \{ NextResponse \} from [^;]+;/,
+  `
+class NextResponse extends Response {
+ cookies={set:(key,value,options)=>{this.jar??={};this.jar[key]={value,...options}}}
+ static redirect(url,status){return new NextResponse(null,{status,headers:{location:url.href}})}
+ static json(value,{status}){return new NextResponse(JSON.stringify(value),{status})}
+}`,
+);
+process.env.NODE_ENV = "production";
+const auth = await import(
+  "data:text/javascript;base64," + Buffer.from(source).toString("base64")
+);
+function call(action, method = "GET", jar = {}, url = origin) {
+  return auth[method](
+    {
+      method,
+      headers: new Headers({ origin: url }),
+      cookies: { get: (key) => jar[key] },
+      nextUrl: new URL("/auth/" + action + "?code=abc", origin),
+    },
+    { params: { action } },
+  );
+}
+test("Google chooser, PKCE challenge and callback binding", async (t) => {
+  const start = await call("google");
+  const target = new URL(start.headers.get("location"));
+  assert.equal(target.searchParams.get("prompt"), "select_account");
+  assert.equal(
+    target.searchParams.get("redirect_to"),
+    origin + "/auth/callback",
+  );
+  const v = start.jar["__Host-sm-verifier"];
+  assert.ok(v.secure && v.httpOnly && v.sameSite === "lax");
+  assert.equal(
+    target.searchParams.get("code_challenge"),
+    createHash("sha256").update(v.value).digest("base64url"),
+  );
+  assert.equal(
+    (await call("callback")).headers.get("location"),
+    origin + "/login?error=signin",
+  );
+  t.mock.method(global, "fetch", async (url, opt) => {
+    assert.ok(url.includes("grant_type=pkce"));
+    assert.equal(JSON.parse(opt.body).code_verifier, v.value);
+    return Response.json({
+      access_token: "token",
+      refresh_token: "refresh",
+      user: { identities: [{ provider: "google" }] },
+      expires_in: 3600,
+    });
+  });
+  const end = await call("callback", "GET", start.jar);
+  assert.equal(end.headers.get("location"), origin + "/profile");
+  assert.ok(end.jar["__Host-sm-access"].httpOnly);
+  assert.equal(end.jar["__Host-sm-verifier"].maxAge, 0);
+});
+test("no session, cross-origin mutation and unconfirmed deletion blocked", async () => {
+  assert.equal((await call("profile")).status, 401);
+  assert.equal(
+    (await call("profile", "PATCH", {}, "https://example.org")).status,
+    403,
+  );
+  assert.equal((await call("profile", "DELETE")).status, 400);
+});
+test("refresh rotates cookies, logout removes them", async (t) => {
+  t.mock.method(global, "fetch", async (url, opts) => {
+    if (url.includes("grant_type=refresh_token"))
+      return Response.json({
+        access_token: "new",
+        refresh_token: "rotated",
+        user: { identities: [{ provider: "google" }] },
+        expires_in: 3600,
+      });
+    assert.equal(opts.headers.Authorization, "Bearer new");
+    return Response.json({ first_name: "Alice" });
+  });
+  const r = await call("profile", "GET", {
+    "__Host-sm-refresh": { value: "old" },
+  });
+  assert.equal(r.jar["__Host-sm-refresh"].value, "rotated");
+  const out = await call("logout", "POST", r.jar);
+  assert.equal(out.jar["__Host-sm-access"].maxAge, 0);
+});
+test("profile fields and ownership", () => {
+  for (const data of [
+    { email: "bad" },
+    { user_id: "other" },
+    { phone: "bad" },
+    { notifications: 1 },
+    { first_name: "  " },
+    { address: "a".repeat(401) },
+  ])
+    assert.equal(validate(data), null);
+  assert.deepEqual(validate({ phone: "+994 50 123-45-67" }), {
+    phone: "+994501234567",
+  });
+});
+test("Render rejects missing bearer and does not return mismatched user", async (t) => {
+  const req = Readable.from([]);
+  req.method = "GET";
+  req.headers = {};
+  const res = {
+    setHeader() {},
+    writeHead(code) {
+      this.status = code;
+      return this;
+    },
+    end() {},
+  };
+  await profile(req, res);
+  assert.equal(res.status, 401);
+  req.headers.authorization = "Bearer a.b.c";
+  t.mock.method(global, "fetch", async (url) =>
+    url.includes("auth/v1")
+      ? Response.json({
+          id: "a",
+          identities: [{ provider: "google" }],
+          email_confirmed_at: "now",
+        })
+      : Response.json([{ user_id: "b" }]),
+  );
+  await profile(req, res);
+  assert.equal(res.status, 503);
+});

@@ -11,6 +11,7 @@ jobs:
         with:
           node-version: 24
       - run: npm ci
+      - run: node --test tests/account.test.mjs
       - run: npm run build
       - run: npm audit --omit=dev --audit-level=high
       - name: Verify catalog, product, metadata and images
@@ -18,6 +19,9 @@ jobs:
           npm start &
           curl -fsS --retry 10 --retry-connrefused http://localhost:3000/ -o /tmp/home
           grep -q 'Sony WH-CH720N' /tmp/home
+          curl -fsS http://localhost:3000/login | grep -q 'Continue with Google'
+          curl -sS -D - http://localhost:3000/auth/google -o /dev/null | grep -i 'prompt=select_account'
+          test "$(curl -sS -o /dev/null -w '%{http_code}' http://localhost:3000/auth/profile)" = 401
           curl -fsS http://localhost:3000/product/sony-wh-ch720n -o /tmp/detail
           grep -q 'Wireless Headphones' /tmp/detail
           grep -q 'application/ld+json' /tmp/detail

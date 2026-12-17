@@ -19,7 +19,17 @@ export default function Shop({items,p}){
  function add(x,n=1){cart(x.id,(bag[x.id]||0)+n);show('Cart')}
  function cards(title,list,id){return <section id={id}><h2>{title}</h2><div className="grid">{list.map(x=><article key={x.id}><a href={'/product/'+x.slug}>{photo(x.photo,x.name)}{x.name}</a><small>★★★★★ 4.8</small><strong>{money(x.cents)}</strong><button onClick={()=>add(x)}>Add to cart</button></article>)}</div></section>}
  const categories=<div className="cats">{cats.map((c,i)=><button key={c} onClick={()=>search(c)}>{photo(images[i+1])}{c}</button>)}</div>
- const account=<button onClick={()=>show('Account')}>Sign in with Google</button>
+ const [signedIn,setSignedIn]=useState(false)
+ useEffect(()=>{
+ const params=new URLSearchParams(location.search)
+ if(['Cart','Wishlist'].includes(params.get('open')))show(params.get('open'))
+ else if(params.get('q'))search(params.get('q').slice(0,100))
+ const check=()=>fetch('/auth/session',{cache:'no-store'}).then(r=>r.json()).then(data=>setSignedIn(!!data.signedIn)).catch(()=>{})
+ check()
+ window.addEventListener('pageshow',check)
+ return ()=>window.removeEventListener('pageshow',check)
+ },[])
+ const account=<button onClick={()=>location.assign(signedIn?'/profile':'/auth/google')}>{signedIn?'My account':'Sign in with Google'}</button>
  const wish=<button className="plain" onClick={()=>show('Wishlist')}>♡ <span>Wishlist</span></button>
  const cartButton=<button onClick={()=>show('Cart')}>Cart ({count})</button>
  return <><aside>Big savings at ShopMix!　•　Fast delivery</aside><main>
@@ -46,7 +56,7 @@ export default function Shop({items,p}){
  <div className="trust">{['Secure payment','Fast delivery','Easy returns','Customer support'].map(t=><b key={t}>{t}</b>)}</div>
  <div className="news"><h2>Be the first to hear about deals!</h2><button onClick={()=>show('Subscribe')}>Subscribe</button></div></>}
  <footer id="about"><div><a className="logo" href="/">ShopMix.com</a><p>Your favorite products, all in one place.</p></div><div>Information<p>About us</p>Delivery & payment<p><button className="plain" onClick={()=>show('Privacy policy')}>Privacy policy</button></p></div><div>Categories{cats.slice(0,3).map(c=><p key={c}><button className="plain" onClick={()=>search(c)}>{c}</button></p>)}</div><div>Payment<p>Visa / Mastercard</p>Secure payment</div></footer>
- <div className="mobile"><a href="/">Home</a><button onClick={()=>show('Categories')}>Categories</button>{cartButton}<button onClick={()=>show('Account')}>Account</button></div>
+ <div className="mobile"><a href="/">Home</a><button onClick={()=>show('Categories')}>Categories</button>{cartButton}<button onClick={()=>location.assign(signedIn?'/profile':'/login')}>Account</button></div>
  </main><dialog ref={dialog}><button style={{float:'right'}} onClick={()=>dialog.current.close()} aria-label="Close">×</button><h2>{panel}</h2>
  {panel==='Categories'?categories:panel==='Brands'?['Sony','Apple','Nike','Amazon','Philips','Xiaomi','Zara','De’Longhi','The Ordinary'].map(t=><button key={t} onClick={()=>search(t)}>{t}</button>):panel==='Privacy policy'?'Your cart and wishlist are stored in this browser. Clear site data to remove them.':panel==='Account'?'Google sign-in is currently unavailable.':panel==='Subscribe'?'Newsletter subscriptions are currently unavailable.':<>
  {(panel==='Cart'?basket:panel==='Wishlist'?saved:matches(filter)).map(x=><div className="row" key={x.id}>{photo(x.photo)}<a href={'/product/'+x.slug}>{x.name}<br/>{money(x.cents)}</a>{panel==='Cart'?<><button onClick={()=>cart(x.id,bag[x.id]-1)}>−</button>{bag[x.id]}<button onClick={()=>cart(x.id,bag[x.id]+1)}>+</button></>:<button onClick={()=>like(x.id)}>{likes.includes(x.id)?'♥':'♡'}</button>}</div>)}

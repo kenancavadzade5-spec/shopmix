@@ -1,0 +1,166 @@
+import { NextResponse } from "next/server";
+import { randomBytes, createHash } from "node:crypto";
+const site =
+  process.env.NODE_ENV === "development"
+    ? "http://localhost:3000"
+    : "https://getshopmix.com";
+const auth = "https://vcgtmonpbeleckvpszjd.supabase.co/auth/v1/";
+const apikey = "sb_publishable_nzqvQAv8PkV-Risk834AKA_jrzgylAC";
+const prefix = site.startsWith("https") ? "__Host-sm-" : "sm-";
+const options = {
+  httpOnly: true,
+  secure: site.startsWith("https"),
+  sameSite: "lax",
+  path: "/",
+};
+const get = (req, key) => req.cookies.get(prefix + key)?.value;
+const set = (res, key, value, maxAge) =>
+  res.cookies.set(prefix + key, value, { ...options, maxAge });
+function persist(res, session) {
+  set(
+    res,
+    "access",
+    session.access_token,
+    Math.max(1, session.expires_in - 60),
+  );
+  set(res, "refresh", session.refresh_token, 2592000);
+}
+function clear(res) {
+  for (const k of ["access", "refresh", "verifier"]) set(res, k, "", 0);
+  return res;
+}
+function redirect(path) {
+  return NextResponse.redirect(new URL(path, site), 303);
+}
+const reply = (status, data = {}) => NextResponse.json(data, { status });
+async function token(grant, data) {
+  const r = await fetch(auth + "token?grant_type=" + grant, {
+    method: "POST",
+    headers: { apikey, "Content-Type": "application/json" },
+    body: JSON.stringify(data),
+    cache: "no-store",
+    signal: AbortSignal.timeout(10000),
+  });
+  if (r.status >= 500 || r.status === 429) throw Error("Auth unavailable");
+  if (!r.ok) return null;
+  const session = await r.json();
+  return session.access_token &&
+    session.refresh_token &&
+    session.user?.identities?.some((i) => i.provider === "google")
+    ? session
+    : null;
+}
+async function handle(req, { params }) {
+  const { action } = await params;
+  const method = req.method;
+  if (method !== "GET" && req.headers.get("origin") !== site) return reply(403);
+  if (action === "google" && method === "GET") {
+    const verifier = randomBytes(48).toString("base64url");
+    const url = new URL(auth + "authorize");
+    url.search = new URLSearchParams({
+      provider: "google",
+      prompt: "select_account",
+      redirect_to: site + "/auth/callback",
+      code_challenge: createHash("sha256").update(verifier).digest("base64url"),
+      code_challenge_method: "s256",
+    }).toString();
+    const res = NextResponse.redirect(url, 303);
+    set(res, "verifier", verifier, 600);
+    return res;
+  }
+  if (action === "callback" && method === "GET") {
+    const code = req.nextUrl.searchParams.get("code");
+    const verifier = get(req, "verifier");
+    const session =
+      code && verifier
+        ? await token("pkce", { auth_code: code, code_verifier: verifier })
+        : null;
+    const res = redirect(session ? "/profile" : "/login?error=signin");
+    set(res, "verifier", "", 0);
+    if (session) persist(res, session);
+    return res;
+  }
+  let access = get(req, "access"),
+    refresh = get(req, "refresh"),
+    session;
+  if (action === "logout" && method === "POST") {
+    try {
+      if (!access && refresh)
+        access = (await token("refresh_token", { refresh_token: refresh }))
+          ?.access_token;
+      if (access)
+        await fetch(auth + "logout?scope=local", {
+          method: "POST",
+          headers: { apikey, Authorization: "Bearer " + access },
+          signal: AbortSignal.timeout(6000),
+        });
+    } finally {
+      return clear(redirect("/login"));
+    }
+  }
+  if (action === "session" && method === "GET")
+    return reply(200, { signedIn: Boolean(access || refresh) });
+  if (action !== "profile" || !["GET", "PATCH", "DELETE"].includes(method))
+    return reply(404);
+  if (method === "DELETE" && req.headers.get("x-confirm-delete") !== "DELETE")
+    return reply(400);
+  let body;
+  if (method === "PATCH") {
+    if (
+      req.headers.get("content-type") !== "application/json" ||
+      Number(req.headers.get("content-length")) > 4096
+    )
+      return reply(400);
+    body = await req.text();
+    if (body.length > 4096) return reply(413);
+  }
+  async function renew() {
+    session = refresh
+      ? await token("refresh_token", { refresh_token: refresh })
+      : null;
+    access = session?.access_token;
+  }
+  if (!access) await renew();
+  if (!access) return clear(reply(401));
+  const request = () =>
+    fetch("https://shopmix-api.onrender.com/profile", {
+      method,
+      headers: {
+        Authorization: "Bearer " + access,
+        "Content-Type": "application/json",
+        ...(method === "DELETE" ? { "x-confirm-delete": "DELETE" } : {}),
+      },
+      body,
+      cache: "no-store",
+      redirect: "error",
+      signal: AbortSignal.timeout(25000),
+    });
+  let remote = await request();
+  if (remote.status === 401 && !session && refresh) {
+    await renew();
+    if (access) remote = await request();
+  }
+  if (remote.status === 401) return clear(reply(401));
+  const res = remote.ok
+    ? reply(200, await remote.json())
+    : reply(remote.status);
+  if (remote.ok && method === "DELETE") return clear(res);
+  if (session) persist(res, session);
+  return res;
+}
+async function route(req, ctx) {
+  let res;
+  try {
+    res = await handle(req, ctx);
+  } catch {
+    res =
+      req.nextUrl.pathname === "/auth/callback"
+        ? redirect("/login?error=signin")
+        : reply(503);
+  }
+  res.headers.set("Cache-Control", "private, no-store");
+  res.headers.set("Referrer-Policy", "no-referrer");
+  res.headers.set("X-Content-Type-Options", "nosniff");
+  return res;
+}
+export { route as GET, route as PATCH, route as POST, route as DELETE };

@@ -1,3 +1,4 @@
+import {profile} from './profile.mjs'
 import {createServer} from 'node:http'
 const {SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,PORT=10000}=process.env
 if(!SUPABASE_URL||!SUPABASE_PUBLISHABLE_KEY) throw Error('Missing catalog configuration')
@@ -18,6 +19,7 @@ createServer(async(req,res)=>{
  res.setHeader('Content-Type','application/json')
  res.setHeader('X-Content-Type-Options','nosniff')
  res.setHeader('Content-Security-Policy',"default-src 'none'; frame-ancestors 'none'")
+ if(req.url==='/profile')return profile(req,res)
  if(req.method!=='GET'&&req.method!=='HEAD')return res.writeHead(405,{Allow:'GET, HEAD'}).end()
  if(req.url==='/health')return res.end('{"ok":true}')
  if(req.url!=='/products')return res.writeHead(404).end()
