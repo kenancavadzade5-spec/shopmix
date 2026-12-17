@@ -100,9 +100,16 @@ async function handle(req, { params }) {
   }
   if (action === "session" && method === "GET")
     return reply(200, { signedIn: Boolean(access || refresh) });
-  if (action !== "profile" || !["GET", "PATCH", "DELETE"].includes(method))
+  const wishlist = action === "wishlist";
+  const id = req.nextUrl.searchParams.get("product");
+  if (wishlist) {
+    if (!["GET", "POST", "DELETE"].includes(method)) return reply(405);
+    if (method !== "GET" && (!/^[1-9]\d{0,9}$/.test(id) || Number(id) > 2147483647))
+      return reply(400);
+    if (!access && !refresh && method === "GET") return reply(200, { guest: true });
+  } else if (action !== "profile" || !["GET", "PATCH", "DELETE"].includes(method))
     return reply(404);
-  if (method === "DELETE" && req.headers.get("x-confirm-delete") !== "DELETE")
+  if (!wishlist && method === "DELETE" && req.headers.get("x-confirm-delete") !== "DELETE")
     return reply(400);
   let body;
   if (method === "PATCH") {
@@ -122,7 +129,20 @@ async function handle(req, { params }) {
   }
   if (!access) await renew();
   if (!access) return clear(reply(401));
-  const request = () =>
+  function wishlistRequest() {
+    const query = method === "GET" ? "?select=product_id&order=created_at.desc,product_id.desc"
+      : method === "DELETE" ? "?product_id=eq." + id : "";
+    return fetch("https://vcgtmonpbeleckvpszjd.supabase.co/rest/v1/wishlist_items" + query, {
+      method, cache: "no-store", redirect: "error", signal: AbortSignal.timeout(10000),
+      headers: {
+        apikey, Authorization: "Bearer " + access,
+        "Content-Type": "application/json",
+        Prefer: method === "POST" ? "resolution=ignore-duplicates,return=minimal" : "return=minimal",
+      },
+      body: method === "POST" ? JSON.stringify({ product_id: Number(id) }) : undefined,
+    });
+  }
+  const request = () => wishlist ? wishlistRequest() :
     fetch("https://shopmix-api.onrender.com/profile", {
       method,
       headers: {
@@ -142,9 +162,9 @@ async function handle(req, { params }) {
   }
   if (remote.status === 401) return clear(reply(401));
   const res = remote.ok
-    ? reply(200, await remote.json())
+    ? reply(200, wishlist && method !== "GET" ? { ok: true } : await remote.json())
     : reply(remote.status);
-  if (remote.ok && method === "DELETE") return clear(res);
+  if (!wishlist && remote.ok && method === "DELETE") return clear(res);
   if (session) persist(res, session);
   return res;
 }

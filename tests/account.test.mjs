@@ -21,13 +21,13 @@ process.env.NODE_ENV = "production";
 const auth = await import(
   "data:text/javascript;base64," + Buffer.from(source).toString("base64")
 );
-function call(action, method = "GET", jar = {}, url = origin) {
+function call(action, method = "GET", jar = {}, url = origin, query = "code=abc") {
   return auth[method](
     {
       method,
       headers: new Headers({ origin: url }),
       cookies: { get: (key) => jar[key] },
-      nextUrl: new URL("/auth/" + action + "?code=abc", origin),
+      nextUrl: new URL("/auth/" + action + "?" + query, origin),
     },
     { params: { action } },
   );
@@ -133,3 +133,27 @@ test("Render rejects missing bearer and does not return mismatched user", async 
   await profile(req, res);
   assert.equal(res.status, 503);
 });
+
+test("wishlist validates writes and keeps the login after removal", async t => {
+  const jar = {"__Host-sm-access": {value:"session"}}
+  const guest = await call("wishlist")
+  assert.deepEqual(await guest.json(), {guest:true})
+  assert.equal((await call("wishlist","POST",jar,"https://invalid.example")).status,403)
+  assert.equal((await call("wishlist","DELETE",jar)).status,400)
+  assert.equal((await call("wishlist","POST",{},origin,"product=1")).status,401)
+  const calls = []
+  t.mock.method(global, "fetch", async (url, options) => {
+    calls.push({url, options})
+    return options.method === "GET" ? Response.json([{product_id:1}]) : new Response(null,{status:204})
+  })
+  for (const method of ["POST","GET","DELETE"]) {
+    const res = await call("wishlist",method,jar,origin,"product=1")
+    assert.equal(res.status,200)
+    assert.equal(res.jar,undefined)
+    assert.match(res.headers.get("cache-control"),/no-store/)
+    if (method === "GET") assert.deepEqual(await res.json(),[{product_id:1}])
+  }
+  assert.equal(calls[0].options.headers.Authorization,"Bearer session")
+  assert.deepEqual(JSON.parse(calls[0].options.body),{product_id:1})
+  assert.match(calls[2].url,/wishlist_items\?product_id=eq\.1$/)
+})

@@ -128,7 +128,7 @@ export default function Account() {
             placeholder="Search products, categories or brands..."
           />
         </form>
-        <a href="/?open=Wishlist">{icon("heart")} Wishlist</a>
+        <a href="/wishlist">{icon("heart")} Wishlist</a>
         <a href="/?open=Cart" aria-label="Cart">
           {icon("cart")}
           <span>Cart</span>
@@ -157,7 +157,7 @@ export default function Account() {
                 key={label}
                 aria-pressed={tab === i}
                 onClick={() => {
-                  if (i === 2) return location.assign("/?open=Wishlist");
+                  if (i === 2) return location.assign("/wishlist");
                   T(i);
                   N("");
                   window.scrollTo(0, 0);
