@@ -1,14 +1,14 @@
 name: Import ShopMix photography
-on: [push]
+on: [push, workflow_dispatch]
 permissions:
   contents: write
 jobs:
   import:
-    if: github.run_number == 1
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - run: |
+          if [ -f public/036613ce6d4bc58a.png ]; then exit 0; fi
           mkdir -p public
           for file in 036613ce6d4bc58a.png 7e6e989d3caf3475.png 003e566d8cc48d50.png 28746e973bc2ef3f.png 7e14fdfbd3937788.png 7a697fe64a1201c4.png 7f08ab235f82cd9c.png fbecd737cf7a8d96.png b21959f78b116162.png a1546012b272234d.png 00773715a7a2c17e.png f2760a063c3f65aa.png a68e34acda604d14.png bbd1edbce0d4307e.png ff134486af67a462.png; do
             curl -fsSL --retry 2 "https://www.figma.com/api/mcp/asset/4efe55fc-6a95-4b04-8e93-d6f1fc56ba92/$file" -o "public/$file"
@@ -19,3 +19,15 @@ jobs:
           git add public
           git commit -m 'Store original ShopMix photography'
           git push
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm install
+      - run: npm run build
+      - run: npm audit --omit=dev --audit-level=high
