@@ -88,7 +88,7 @@ const descriptions = {
   'delonghi-magnifica-s':'Espresso machine', 'xiaomi-air-fryer':'Kitchen appliance'
 }
 
-export function Favorites({saved, mode, heart, add}) {
+export function Favorites({saved, mode, heart, add, busy}) {
   const [sort, setSort] = useState('recent')
   const list = [...saved]
   if (sort === 'low') list.sort((a,b) => a.cents - b.cents)
@@ -113,7 +113,7 @@ export function Favorites({saved, mode, heart, add}) {
         <p>{descriptions[x.slug] || x.category}</p>
         <strong>{(x.cents/100).toFixed(2)} AZN</strong>
         {typeof x.in_stock === 'boolean' && <small>{x.in_stock === false ? 'Out of stock' : 'In stock'}</small>}
-        <button className="wishCart" disabled={x.in_stock === false} onClick={()=>add(x)}>
+        <button className="wishCart" disabled={busy || x.in_stock === false} onClick={()=>add(x)}>
           {x.in_stock === false ? 'Unavailable' : 'Add to cart'}
         </button>
       </article>)}</div>}

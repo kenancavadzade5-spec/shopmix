@@ -20,6 +20,7 @@ export default function Account() {
   const modal = useRef(null);
   useEffect(() => {
     let active = true;
+    if (new URLSearchParams(location.search).has("orders")) T(1);
     fetch("/auth/profile", { cache: "no-store" })
       .then(async (r) => {
         if (!active) return;
@@ -129,7 +130,7 @@ export default function Account() {
           />
         </form>
         <a href="/wishlist">{icon("heart")} Wishlist</a>
-        <a href="/?open=Cart" aria-label="Cart">
+        <a href="/cart" aria-label="Cart">
           {icon("cart")}
           <span>Cart</span>
         </a>
@@ -173,9 +174,7 @@ export default function Account() {
             <h2>{tab === 0 ? "Personal information" : labels[tab]}</h2>
             {tab === 0 && <p>Manage your name and contact details.</p>}
             {tab === 1 ? (
-              <p>
-                You have no orders yet. <a href="/">Back to shop</a>
-              </p>
+              <Orders />
             ) : tab === 5 ? (
               <>
                 <p>Sign-in is managed by Google.</p>
@@ -270,4 +269,24 @@ export default function Account() {
       </dialog>
     </div>
   );
+}
+
+function Orders() {
+  const [orders,setOrders]=useState(null)
+  useEffect(()=>{
+    let active=true
+    fetch('/auth/cart?history=1',{cache:'no-store'}).then(r=>r.json())
+      .then(rows=>{if(active)setOrders(Array.isArray(rows)?rows:false)})
+      .catch(()=>{if(active)setOrders(false)})
+    return ()=>{active=false}
+  },[])
+  if(orders===null)return <p>Loading orders…</p>
+  if(!orders)return <p>Could not load orders.</p>
+  if(!orders.length)return <p>You have no orders yet. <a href="/">Back to shop</a></p>
+  return <div>{orders.map(o=><article key={o.id} style={{marginBottom:12}}>
+    <b>{o.status} · {new Date(o.created_at).toLocaleDateString()}</b>
+    <span style={{overflowWrap:'anywhere'}}>{o.id}</span>
+    {o.details.items.map(x=><a key={x.id} href={'/product/'+x.slug}>{x.qty} × {x.name}</a>)}
+    <strong>{(o.details.total/100).toFixed(2)} AZN</strong>
+  </article>)}</div>
 }

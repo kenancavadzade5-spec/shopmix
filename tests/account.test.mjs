@@ -157,3 +157,29 @@ test("wishlist validates writes and keeps the login after removal", async t => {
   assert.deepEqual(JSON.parse(calls[0].options.body),{product_id:1})
   assert.match(calls[2].url,/wishlist_items\?product_id=eq\.1$/)
 })
+
+test("cart API isolates guests, rejects foreign writes and forwards the session", async t=>{
+  assert.deepEqual(await (await call("cart")).json(),{guest:true})
+  assert.equal((await call("cart","POST",{},"https://invalid.example")).status,403)
+  assert.equal((await call("cart","DELETE")).status,405)
+  const post=(payload,token)=>auth.POST({
+    method:"POST", headers:new Headers({origin,"content-type":"application/json"}),
+    nextUrl:new URL("/auth/cart",origin), cookies:{get:k=>k==="__Host-sm-access"&&token?{value:token}:undefined},
+    text:async()=>JSON.stringify(payload)
+  },{params:{action:"cart"}})
+  assert.equal((await post({op:"other"},"test")).status,400)
+  assert.equal((await post({op:"add",id:1,qty:1})).status,401)
+  const payload={op:"add",id:1,qty:2}
+  let sent
+  t.mock.method(global,"fetch",async(url,opts)=>{
+    sent={url,opts}
+    return Response.json({total:32300})
+  })
+  const res=await post(payload,"session")
+  assert.equal(res.status,200)
+  assert.match(res.headers.get("cache-control"),/no-store/)
+  assert.match(sent.url,/rpc\/shopmix_cart$/)
+  assert.equal(sent.opts.headers.Authorization,"Bearer session")
+  assert.deepEqual(JSON.parse(sent.opts.body),{payload})
+  assert.deepEqual(await res.json(),{total:32300})
+})

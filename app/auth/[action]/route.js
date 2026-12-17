@@ -66,6 +66,7 @@ async function handle(req, { params }) {
     }).toString();
     const res = NextResponse.redirect(url, 303);
     set(res, "verifier", verifier, 600);
+    set(res, "return-cart", req.nextUrl.searchParams.get("next") === "cart" ? "1" : "", 600);
     return res;
   }
   if (action === "callback" && method === "GET") {
@@ -75,8 +76,9 @@ async function handle(req, { params }) {
       code && verifier
         ? await token("pkce", { auth_code: code, code_verifier: verifier })
         : null;
-    const res = redirect(session ? "/profile" : "/login?error=signin");
+    const res = redirect(session ? (get(req,"return-cart") === "1" ? "/cart?resume=1" : "/profile") : "/login?error=signin");
     set(res, "verifier", "", 0);
+    set(res, "return-cart", "", 0);
     if (session) persist(res, session);
     return res;
   }
@@ -102,7 +104,21 @@ async function handle(req, { params }) {
     return reply(200, { signedIn: Boolean(access || refresh) });
   const wishlist = action === "wishlist";
   const id = req.nextUrl.searchParams.get("product");
-  if (wishlist) {
+  const cart = action === "cart";
+  let payload;
+  if (cart) {
+    if (method === "GET") {
+      if (!access && !refresh) return reply(200, { guest: true });
+      payload = { op: req.nextUrl.searchParams.has("history") ? "history" : "read" };
+    } else if (method === "POST") {
+      if (req.headers.get("content-type") !== "application/json") return reply(400);
+      if (Number(req.headers.get("content-length")) > 65536) return reply(413);
+      const raw = await req.text();
+      if (raw.length > 65536) return reply(413);
+      try { payload = JSON.parse(raw); } catch { return reply(400); }
+      if (!["add","set","merge","quote","submit"].includes(payload?.op)) return reply(400);
+    } else return reply(405);
+  } else if (wishlist) {
     if (!["GET", "POST", "DELETE"].includes(method)) return reply(405);
     if (method !== "GET" && (!/^[1-9]\d{0,9}$/.test(id) || Number(id) > 2147483647))
       return reply(400);
@@ -142,7 +158,11 @@ async function handle(req, { params }) {
       body: method === "POST" ? JSON.stringify({ product_id: Number(id) }) : undefined,
     });
   }
-  const request = () => wishlist ? wishlistRequest() :
+  const request = () => cart ? fetch("https://vcgtmonpbeleckvpszjd.supabase.co/rest/v1/rpc/shopmix_cart", {
+    method: "POST", cache: "no-store", redirect: "error",
+    headers: { apikey, Authorization: "Bearer " + access, "Content-Type": "application/json" },
+    body: JSON.stringify({ payload }), signal: AbortSignal.timeout(12000),
+  }) : wishlist ? wishlistRequest() :
     fetch("https://shopmix-api.onrender.com/profile", {
       method,
       headers: {
