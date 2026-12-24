@@ -10,15 +10,20 @@ export async function adminRPC(access,payload) {
   return cjRequest(payload,data=>rpc(access,'shopmix_cj',data))
 }
 
-async function rpc(access,name,payload) {
-  return fetch('https://vcgtmonpbeleckvpszjd.supabase.co/rest/v1/rpc/'+name, {
-    method: 'POST', cache: 'no-store', redirect: 'error',
+function rpc(access,name,payload) {
+  return supabaseRequest(access,'rest/v1/rpc/'+name,{payload})
+}
+
+export function supabaseRequest(access,path,body,timeout=12000) {
+  return fetch('https://vcgtmonpbeleckvpszjd.supabase.co/'+path, {
+    method: body ? 'POST' : 'GET', cache: 'no-store', redirect: 'error',
     headers: {
       apikey: 'sb_publishable_nzqvQAv8PkV-Risk834AKA_jrzgylAC',
       Authorization: 'Bearer ' + access,
-      'Content-Type': 'application/json'
+      'Content-Type': 'application/json',
+      ...(path==='rest/v1/profiles' && body ? {Prefer:'return=representation'} : {})
     },
-    body: JSON.stringify({payload}),
-    signal: AbortSignal.timeout(12000)
+    body: JSON.stringify(body),
+    signal: AbortSignal.timeout(timeout)
   })
 }

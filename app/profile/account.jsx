@@ -1,6 +1,7 @@
 "use client";
 import { useState, useEffect, useRef } from "react";
 import Orders from "./orders";
+import ProfileStatus from "./status";
 const labels = [
   "My profile",
   "My orders",
@@ -13,8 +14,9 @@ const icons = ["user", "orders", "heart", "pin", "bell", "shield"];
 const icon = (name) => (
   <img className="glyph" alt="" src={"/" + name + ".svg"} />
 );
-export default function Account() {
-  const [user, setUser] = useState(null),
+export default function Account({ initialUser = null }) {
+  const [user, setUser] = useState(initialUser),
+    [isAdmin, setAdmin] = useState(initialUser?.isAdmin === true),
     [tab, T] = useState(0),
     [note, N] = useState(""),
     [busy, B] = useState(false);
@@ -22,14 +24,18 @@ export default function Account() {
   useEffect(() => {
     let active = true;
     if (new URLSearchParams(location.search).has("orders")) T(1);
-    fetch("/auth/profile", { cache: "no-store" })
+    if (!initialUser) fetch("/auth/profile", { cache: "no-store", signal: AbortSignal.timeout(25000) })
       .then(async (r) => {
         if (!active) return;
         if (r.status === 401) return location.replace("/login");
         if (!r.ok) throw Error();
-        setUser(await r.json());
+        const profile = await r.json();
+        if (active) {
+          setAdmin(profile.isAdmin === true);
+          setUser(profile);
+        }
       })
-      .catch(() => N("Unable to load your profile."));
+      .catch(() => { if (active) N("Unable to load your profile."); });
     const reload = (e) => {
       if (e.persisted) location.reload();
     };
@@ -38,15 +44,8 @@ export default function Account() {
       active = false;
       window.removeEventListener("pageshow", reload);
     };
-  }, []);
-  if (!user)
-    return (
-      <main role="status">
-        {note || "Loading your profile…"}
-        {note && <button onClick={() => location.reload()}>Try again</button>}
-        <a href="/">Back to shop</a>
-      </main>
-    );
+  }, [initialUser]);
+  if (!user) return <ProfileStatus error={Boolean(note)} />;
   const name = [user.first_name, user.last_name].join(" ").trim();
   const avatar = (
     <span className="avatar">
@@ -174,6 +173,11 @@ export default function Account() {
                   {label}
                 </button>
               ))}
+              {isAdmin && (
+                <a className="adminDashboard" href="/admin">
+                  {icon("shield")} Admin Dashboard
+                </a>
+              )}
               {logout}
             </section>
           </div>

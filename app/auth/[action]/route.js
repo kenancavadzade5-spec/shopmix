@@ -1,4 +1,5 @@
 import { adminRPC } from "../../admin/rpc.mjs";
+import { readProfile } from "../../profile/read.mjs";
 import { NextResponse } from "next/server";
 import { randomBytes, createHash } from "node:crypto";
 // Never derive OAuth redirects or allowed mutation origins from forwarded headers.
@@ -224,7 +225,7 @@ async function handle(req, { params }) {
     method: "POST", cache: "no-store", redirect: "error",
     headers: { apikey, Authorization: "Bearer " + access, "Content-Type": "application/json" },
     body: JSON.stringify({ payload }), signal: AbortSignal.timeout(12000),
-  }) : wishlist ? wishlistRequest() :
+  }) : wishlist ? wishlistRequest() : method === "GET" ? readProfile(access, {initialize:true}) :
     fetch("https://shopmix-api.onrender.com/profile", {
       method,
       headers: {

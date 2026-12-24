@@ -8,7 +8,8 @@ const origin = "https://getshopmix.com";
 const source = readFileSync(
   new URL("../app/auth/[action]/route.js", import.meta.url),
   "utf8",
-).replace('"../../admin/rpc.mjs"', JSON.stringify(new URL("../app/admin/rpc.mjs", import.meta.url).href)).replace(
+).replace('"../../profile/read.mjs"', JSON.stringify(new URL("../app/profile/read.mjs", import.meta.url).href))
+.replace('"../../admin/rpc.mjs"', JSON.stringify(new URL("../app/admin/rpc.mjs", import.meta.url).href)).replace(
   /import \{ NextResponse \} from [^;]+;/,
   `
 class NextResponse extends Response {
@@ -84,12 +85,18 @@ test("refresh rotates cookies, logout removes them", async (t) => {
         expires_in: 3600,
       });
     assert.equal(opts.headers.Authorization, "Bearer new");
+    if (url.endsWith("/auth/v1/user"))
+      return Response.json({id:"a", email:"alice@example.test", email_confirmed_at:"now", identities:[{provider:"google"}]});
+    if (url.includes("/profiles?")) return Response.json([{user_id:"a",first_name:"Alice",last_name:""}]);
+    if (url.endsWith("/shopmix_admin")) return Response.json({allowed:true});
     return Response.json({ first_name: "Alice" });
   });
   const r = await call("profile", "GET", {
     "__Host-sm-refresh": { value: "old" },
   });
   assert.equal(r.jar["__Host-sm-refresh"].value, "rotated");
+  assert.equal(r.status,200);
+  assert.equal((await r.json()).isAdmin,true);
   const out = await call("logout", "POST", r.jar);
   assert.equal(out.jar["__Host-sm-access"].maxAge, 0);
 });
