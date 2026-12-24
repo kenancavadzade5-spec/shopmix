@@ -2,3 +2,11 @@ node_modules
 .next
 .env*
 .vercel
+*.log
+*.pem
+*.key
+*.p12
+*.pfx
+supabase/.temp/
+supabase/.branches/
+/private-reports/

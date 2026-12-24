@@ -180,8 +180,8 @@
 .panes {
   display: grid;
   grid-template-columns: 300px minmax(0, 1fr);
-  grid-template-rows: max-content auto auto auto;
-  column-gap: 24px;
+  grid-template-rows: auto auto 1fr;
+  column-gap: 16px;
   align-items: start;
 }
 .box {
@@ -192,8 +192,11 @@
   gap: 12px;
   overflow-wrap: anywhere;
 }
+.accountSidebar {
+  grid-area: 1/1/4/2;
+  min-width: 0;
+}
 .identity {
-  grid-area: 1/1;
   padding: 28px 16px 12px;
   border-bottom: 0;
   border-radius: 12px 12px 0 0;
@@ -217,7 +220,6 @@
   font-size: 21px;
 }
 .options {
-  grid-area: 2/1/5/2;
   border-radius: 0 0 12px 12px;
   border-top: 0;
   padding: 12px 16px 20px;
@@ -236,6 +238,30 @@
   background: #dcebff;
   color: var(--blue);
 }
+.account .options .adminDashboard {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--blue);
+  color: white;
+  font-size: 14px;
+  grid-column: 1 / -1;
+}
+.adminDashboard .glyph { filter: brightness(0) invert(1); }
+.account .options .adminDashboard:hover { background: #0646ab; }
+.account .options .adminDashboard:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+.profileStatus .box { margin-top: 20px; }
+.profilePlaceholder {
+  width: min(100%, 480px);
+  height: 120px;
+  background: repeating-linear-gradient(#edf2f9 0 30px,transparent 30px 46px);
+  border-radius: 8px;
+}
+.account .identity > div { min-width: 0; }
 .account .danger,
 .account .options .danger,
 [role="alert"] {
@@ -246,7 +272,7 @@
   display: none;
 }
 .personal {
-  grid-area: 1/2/3/3;
+  grid-area: 1/2;
   min-height: 330px;
 }
 .personal form {
@@ -374,6 +400,25 @@
   .account h1 {
     font-size: 27px;
   }
+  .accountSidebar .identity {
+    border-radius: 12px 12px 0 0;
+    border-bottom: 0;
+  }
+  .accountSidebar .options {
+    display: grid;
+    grid-template-columns: repeat(2,minmax(0,1fr));
+    border-radius: 0 0 12px 12px;
+    border-top: 0;
+    padding: 8px;
+  }
+  .accountSidebar .options h3 {
+    display: none;
+  }
+  .account .accountSidebar .options button {
+    gap: 6px;
+    padding: 0 6px;
+    font-size: 13px;
+  }
   .panes {
     display: flex;
     flex-direction: column;
@@ -396,7 +441,6 @@
     font-size: 20px;
   }
   .options {
-    order: 4;
     gap: 4px;
   }
   .settings {

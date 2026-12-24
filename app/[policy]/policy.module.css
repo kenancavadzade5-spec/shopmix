@@ -1,0 +1,11 @@
+.page{width:min(100% - 32px,880px);margin:0 auto;padding:24px 0 56px;color:#101d35;overflow-wrap:anywhere}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px}
+.page a{color:#0759d9;font-weight:600}
+.top a:first-child{color:#101d35;font-weight:800}
+.paper{margin:20px 0;padding:clamp(18px,5vw,48px);background:white;border:1px solid #dfe7f2;border-radius:20px}
+.paper h1{font-size:clamp(30px,5vw,46px);line-height:1.12;margin:12px 0}
+.paper h2{font-size:21px;margin:0 0 8px}
+.paper p{color:#45566f;line-height:1.7;margin:0}
+.paper .label{font-size:12px;letter-spacing:1.6px;font-weight:700;color:#0759d9}
+.paper section{border-top:1px solid #e1e8f0;padding-top:22px;margin-top:24px}
+.paper a{text-decoration:underline}

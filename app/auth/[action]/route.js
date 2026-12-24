@@ -1,9 +1,27 @@
+import { adminRPC } from "../../admin/rpc.mjs";
+import { readProfile } from "../../profile/read.mjs";
 import { NextResponse } from "next/server";
 import { randomBytes, createHash } from "node:crypto";
-const site =
-  process.env.NODE_ENV === "development"
-    ? "http://localhost:3000"
-    : "https://getshopmix.com";
+// Never derive OAuth redirects or allowed mutation origins from forwarded headers.
+const development = process.env.NODE_ENV === "development";
+const deployment = process.env.VERCEL_ENV === "preview"
+  ? process.env.VERCEL_URL
+  : process.env.VERCEL_PROJECT_PRODUCTION_URL || process.env.VERCEL_URL;
+const site = new URL(development ? "http://localhost:" + (process.env.PORT || "3000") :
+  process.env.SITE_URL || process.env.RENDER_EXTERNAL_URL ||
+  (deployment ? "https://" + deployment : "https://getshopmix.com")).origin;
+if (!development && !site.startsWith("https://")) throw Error("SITE_URL must use HTTPS");
+
+function destination(value) {
+  return ["checkout", "payment", "cart", "admin"].includes(value) ? value : "profile";
+}
+function resume(step) {
+  if (step === "admin") return "/admin";
+  return step === "profile" ? "/profile" : "/" + step + "?resume=1";
+}
+function failure(step) {
+  return "/login?error=signin" + (step === "profile" ? "" : "&next=" + step);
+}
 const auth = "https://vcgtmonpbeleckvpszjd.supabase.co/auth/v1/";
 const apikey = "sb_publishable_nzqvQAv8PkV-Risk834AKA_jrzgylAC";
 const prefix = site.startsWith("https") ? "__Host-sm-" : "sm-";
@@ -26,7 +44,7 @@ function persist(res, session) {
   set(res, "refresh", session.refresh_token, 2592000);
 }
 function clear(res) {
-  for (const k of ["access", "refresh", "verifier"]) set(res, k, "", 0);
+  for (const k of ["access", "refresh", "verifier", "return-cart"]) set(res, k, "", 0);
   return res;
 }
 function redirect(path) {
@@ -37,6 +55,7 @@ async function token(grant, data) {
   const r = await fetch(auth + "token?grant_type=" + grant, {
     method: "POST",
     headers: { apikey, "Content-Type": "application/json" },
+    redirect: "error",
     body: JSON.stringify(data),
     cache: "no-store",
     signal: AbortSignal.timeout(10000),
@@ -55,6 +74,30 @@ async function handle(req, { params }) {
   const method = req.method;
   if (method !== "GET" && req.headers.get("origin") !== site) return reply(403);
   if (action === "google" && method === "GET") {
+    if (req.nextUrl.origin !== site) return reply(400, { error: "Check the configured sign-in origin." });
+    const step = destination(req.nextUrl.searchParams.get("next"));
+    // A different tab may have signed in since checkout was opened.
+    if (step !== "profile") {
+      const access = get(req, "access");
+      const refresh = get(req, "refresh");
+      if (access) {
+        const user = await fetch(auth + "user", {
+          headers: { apikey, Authorization: "Bearer " + access },
+          cache: "no-store", redirect: "error", signal: AbortSignal.timeout(10000),
+        });
+        if (user.ok && (await user.json()).identities?.some(i => i.provider === "google"))
+          return redirect(resume(step));
+        if (!user.ok && ![401,403].includes(user.status)) return reply(503);
+      }
+      if (refresh) {
+        const session = await token("refresh_token", { refresh_token: refresh });
+        if (session) {
+          const res = redirect(resume(step));
+          persist(res, session);
+          return res;
+        }
+      }
+    }
     const verifier = randomBytes(48).toString("base64url");
     const url = new URL(auth + "authorize");
     url.search = new URLSearchParams({
@@ -66,17 +109,19 @@ async function handle(req, { params }) {
     }).toString();
     const res = NextResponse.redirect(url, 303);
     set(res, "verifier", verifier, 600);
-    set(res, "return-cart", req.nextUrl.searchParams.get("next") === "cart" ? "1" : "", 600);
+    set(res, "return-cart", step, 600);
     return res;
   }
   if (action === "callback" && method === "GET") {
+    const saved = get(req, "return-cart");
+    const step = saved === "1" ? "cart" : destination(saved);
     const code = req.nextUrl.searchParams.get("code");
     const verifier = get(req, "verifier");
     const session =
       code && verifier
         ? await token("pkce", { auth_code: code, code_verifier: verifier })
         : null;
-    const res = redirect(session ? (get(req,"return-cart") === "1" ? "/cart?resume=1" : "/profile") : "/login?error=signin");
+    const res = redirect(session ? resume(step) : failure(step));
     set(res, "verifier", "", 0);
     set(res, "return-cart", "", 0);
     if (session) persist(res, session);
@@ -105,8 +150,25 @@ async function handle(req, { params }) {
   const wishlist = action === "wishlist";
   const id = req.nextUrl.searchParams.get("product");
   const cart = action === "cart";
+  const admin = action === "admin";
+  const enter = admin && method === "GET" && req.nextUrl.searchParams.has("enter");
   let payload;
-  if (cart) {
+  if (admin) {
+    if (method === "GET") {
+      const op = req.nextUrl.searchParams.get("section") || "dashboard";
+      const page = req.nextUrl.searchParams.get("page") || "0";
+      if (!["dashboard","products","orders","customers","cj","discounts"].includes(op) || !/^\d{1,6}$/.test(page))
+        return reply(400);
+      payload = enter ? {op:"check"} : {op, page:Number(page)};
+    } else if (method === "POST") {
+      if (req.headers.get("content-type") !== "application/json") return reply(415);
+      if (Number(req.headers.get("content-length")) > 4096) return reply(413);
+      const raw = await req.text();
+      if (raw.length > 4096) return reply(413);
+      try { payload = JSON.parse(raw); } catch { return reply(400); }
+      if (!["create","update","delete","status","cjLookup","cjQuote","cjRates","cjImport","cjSync","cjUnpublish","saveDiscount","deleteDiscount"].includes(payload?.op)) return reply(400);
+    } else return reply(405);
+  } else if (cart) {
     if (method === "GET") {
       if (!access && !refresh) return reply(200, { guest: true });
       payload = { op: req.nextUrl.searchParams.has("history") ? "history" : "read" };
@@ -117,6 +179,7 @@ async function handle(req, { params }) {
       if (raw.length > 65536) return reply(413);
       try { payload = JSON.parse(raw); } catch { return reply(400); }
       if (!["add","set","merge","quote","submit"].includes(payload?.op)) return reply(400);
+      if (payload.op === "submit") return reply(403, {error:"Checkout is paused."});
     } else return reply(405);
   } else if (wishlist) {
     if (!["GET", "POST", "DELETE"].includes(method)) return reply(405);
@@ -144,7 +207,7 @@ async function handle(req, { params }) {
     access = session?.access_token;
   }
   if (!access) await renew();
-  if (!access) return clear(reply(401));
+  if (!access) return clear(enter ? redirect("/login?next=admin") : reply(401));
   function wishlistRequest() {
     const query = method === "GET" ? "?select=product_id&order=created_at.desc,product_id.desc"
       : method === "DELETE" ? "?product_id=eq." + id : "";
@@ -158,11 +221,11 @@ async function handle(req, { params }) {
       body: method === "POST" ? JSON.stringify({ product_id: Number(id) }) : undefined,
     });
   }
-  const request = () => cart ? fetch("https://vcgtmonpbeleckvpszjd.supabase.co/rest/v1/rpc/shopmix_cart", {
+  const request = () => admin ? adminRPC(access, payload) : cart ? fetch("https://vcgtmonpbeleckvpszjd.supabase.co/rest/v1/rpc/shopmix_cart", {
     method: "POST", cache: "no-store", redirect: "error",
     headers: { apikey, Authorization: "Bearer " + access, "Content-Type": "application/json" },
     body: JSON.stringify({ payload }), signal: AbortSignal.timeout(12000),
-  }) : wishlist ? wishlistRequest() :
+  }) : wishlist ? wishlistRequest() : method === "GET" ? readProfile(access, {initialize:true}) :
     fetch("https://shopmix-api.onrender.com/profile", {
       method,
       headers: {
@@ -180,7 +243,20 @@ async function handle(req, { params }) {
     await renew();
     if (access) remote = await request();
   }
-  if (remote.status === 401) return clear(reply(401));
+  if (remote.status === 401) return clear(enter ? redirect("/login?next=admin") : reply(401));
+  if (admin) {
+    let result;
+    if (enter && !remote.ok && remote.status !== 403) result = reply(503);
+    else if (remote.ok) {
+      const data = await remote.json();
+      result = enter ? (data?.allowed === true ? redirect("/admin") : reply(403)) : reply(200, data);
+    } else {
+      const {code,error} = await remote.json().catch(()=>({}));
+      result = reply(remote.status, {error: remote.status===422 && payload.op.startsWith("cj") ? error : undefined, code: ["23503","23505","23514","PT409"].includes(code) ? code : undefined});
+    }
+    if (session) persist(result, session);
+    return result;
+  }
   const res = remote.ok
     ? reply(200, wishlist && method !== "GET" ? { ok: true } : await remote.json())
     : reply(remote.status);
@@ -195,9 +271,10 @@ async function route(req, ctx) {
   } catch {
     res =
       req.nextUrl.pathname === "/auth/callback"
-        ? redirect("/login?error=signin")
+        ? redirect(failure(destination(get(req, "return-cart"))))
         : reply(503);
   }
+  res.headers.set("X-Robots-Tag", "noindex, nofollow");
   res.headers.set("Cache-Control", "private, no-store");
   res.headers.set("Referrer-Policy", "no-referrer");
   res.headers.set("X-Content-Type-Options", "nosniff");

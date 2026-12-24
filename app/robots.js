@@ -1,2 +1,7 @@
-import {origin} from './catalog'
-export default function robots(){return {rules:{userAgent:'*',allow:'/'},sitemap:new URL('/sitemap.xml',origin).href}}
+import {origin} from './seo.mjs'
+
+export const dynamic='force-dynamic'
+export default function robots(){
+  // Keep private pages crawlable so their noindex response can be read.
+  return {rules:{userAgent:'*',allow:'/',disallow:'/auth/'},sitemap:new URL('/sitemap.xml',origin).href}
+}

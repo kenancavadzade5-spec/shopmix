@@ -11,19 +11,29 @@ jobs:
         with:
           node-version: 24
       - run: npm ci
-      - run: node --test tests/account.test.mjs
+      - run: node --test tests/*.test.mjs
       - run: npm run build
       - run: npm audit --omit=dev --audit-level=high
       - name: Verify catalog, product, metadata and images
         run: |
           npm start &
           curl -fsS --retry 10 --retry-connrefused http://localhost:3000/ -o /tmp/home
-          grep -q 'Sony WH-CH720N' /tmp/home
+          grep -q 'ShopMix.com' /tmp/home
           curl -fsS http://localhost:3000/login | grep -q 'Continue with Google'
-          curl -sS -D - http://localhost:3000/auth/google -o /dev/null | grep -i 'prompt=select_account'
+          # The configured HTTPS origin and Google redirect are tested in account.test.mjs.
+          test "$(curl -sS -o /dev/null -w '%{http_code}' http://localhost:3000/auth/google)" = 400
           test "$(curl -sS -o /dev/null -w '%{http_code}' http://localhost:3000/auth/profile)" = 401
-          curl -fsS http://localhost:3000/product/sony-wh-ch720n -o /tmp/detail
-          grep -q 'Wireless Headphones' /tmp/detail
-          grep -q 'application/ld+json' /tmp/detail
-          curl -fsS http://localhost:3000/sitemap.xml | grep -q 'sony-wh-ch720n'
+          curl -fsS http://localhost:3000/sitemap.xml -o /tmp/sitemap
+          for page in shipping refund privacy terms; do
+            grep -q "/$page</loc>" /tmp/sitemap
+            curl -fsS "http://localhost:3000/$page" -o /tmp/policy
+            grep -q 'Contact ShopMix' /tmp/policy
+          done
+          product=$(grep -oE '/product/[A-Za-z0-9_-]+</loc>' /tmp/sitemap | sed 's|</loc>||' | head -1 || true)
+          if [ -n "$product" ]; then
+            curl -fsS "http://localhost:3000$product" -o /tmp/detail
+            grep -q 'application/ld+json' /tmp/detail
+          else
+            grep -q 'Our next collection is on the way' /tmp/home
+          fi
           node -e "const fs=require('node:fs'); const files=fs.readdirSync('public').filter(f=>f.endsWith('.png')); if(files.length!==15)throw Error('Missing images'); Promise.all(files.map(f=>require('sharp')('public/'+f).metadata())).then(m=>console.log(m.map(i=>[i.width,i.height])))"

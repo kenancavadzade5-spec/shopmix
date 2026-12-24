@@ -1,0 +1,241 @@
+'use client'
+
+import {useEffect, useRef, useState} from 'react'
+import Image from 'next/image'
+import {currencyOf, money, price, usdCents} from '../money.mjs'
+import {orderNumber, statusColor} from '../profile/order-info.mjs'
+import CJ from './cj-panel'
+import Discounts from './discounts'
+import s from './panel.module.css'
+
+const sections = ['Dashboard','Products','CJ','Discounts','Orders','Customers']
+const statuses = ['Pending confirmation','Confirmed','Processing','Shipped','Out for delivery','Delivered','Cancelled','Returned']
+const date = new Intl.DateTimeFormat('en-GB',{dateStyle:'medium'})
+const messages = {
+  '23505':'That product URL is already in use.',
+  '23503':'This product is in a cart. Unpublish it instead.',
+  PT409:'This record has changed. Close the editor and refresh before trying again.'
+}
+
+async function api(url, options) {
+  const res = await fetch('/auth/admin'+url, {cache:'no-store',...options})
+  if (res.status===401 || res.status===403) {
+    location.replace(res.status===401 ? '/login' : '/')
+    throw Error('Access denied.')
+  }
+  const data = await res.json()
+  if (url.startsWith('?section=discounts') && res.status===404) throw Error('Apply the discounts migration to enable this section.')
+  if (options?.body && JSON.parse(options.body).op==='saveDiscount') {
+    if (data.code==='23505') throw Error('This code or product already has a discount. Edit the existing rule.')
+    if (data.code==='23514') throw Error('Check the discount, dates, minimum and usage limit.')
+  }
+  if (res.status===404 && url.startsWith('?section=cj')) throw Error('Apply the CJ import migration to enable this section.')
+  if (!res.ok) throw Error(data.error || messages[data.code] || 'Request failed. Refresh and check the latest data.')
+  return data
+}
+
+function Badge({status}) {
+  return <span className={s.badge} data-tone={statusColor(status)}>{status}</span>
+}
+
+function Dashboard({data,go}) {
+  return <>
+    <div className={s.metrics}>
+      {[
+        ['Products',data.products,data.published+' published'],
+        ['Orders',data.orders,data.pending+' pending confirmation'],
+        ['Customers',data.customers,'Registered profiles']
+      ].map(([title,value,detail])=><button key={title} onClick={()=>go(title)}>
+        <span>{title} ↗</span><strong>{value.toLocaleString('en-US')}</strong><small>{detail}</small>
+      </button>)}
+    </div>
+    <div className={s.bar}><h2>Recent orders</h2><button className={s.light} onClick={()=>go('Orders')}>All orders →</button></div>
+    <OrderList rows={data.recent}/>
+  </>
+}
+
+function OrderList({rows,edit}) {
+  if (!rows.length) return <p className={s.blank}>No orders yet.</p>
+  return rows.map(order=><div className={s.row} key={order.id}>
+    <div className={s.info}><b>{orderNumber(order.id)} · {order.recipient}</b>
+      <small>{date.format(new Date(order.created_at))}</small></div>
+    <Badge status={order.status}/>
+    <b>{money(order.details?.total ?? order.total, currencyOf(order.details ?? order))}</b>
+    {edit && <button className={s.light} onClick={()=>edit(order)}>Manage</button>}
+  </div>)
+}
+
+function ProductFields({item,photos}) {
+  const legacy = item.id && currencyOf(item)==='AZN'
+  const [photo,setPhoto]=useState(item.photo || photos[0])
+  return <>
+    <label>Product name<input required name="name" defaultValue={item.name} maxLength={160} pattern=".*\S.*"/></label>
+    <label>URL slug<input required name="slug" defaultValue={item.slug} maxLength={120} pattern="[a-z0-9]+(\x2d[a-z0-9]+)*" placeholder="wireless-headphones"/></label>
+    <div className={s.pair}>
+      <label>Category<input required name="category" defaultValue={item.category} maxLength={80} pattern=".*\S.*"/></label>
+      <label>Price (USD)<input required={!legacy} type="number" name="price" min="0.01" max="21474836.47" step="0.01" defaultValue={item.id && !legacy ? (item.cents/100).toFixed(2) : ''}/></label>
+    </div>
+    {legacy && <p>Current price: {price(item)}. Enter a new USD price to sell in the US, or leave it blank to keep the existing AZN price.</p>}
+    <div className={s.photo}>
+      <Image alt="Selected product" src={'/'+photo} width={120} sizes="76px" height={120}/>
+      <label>Product image<select required name="photo" value={photo} onChange={e=>setPhoto(e.target.value)}>
+        {photos.map(file=><option key={file}>{file}</option>)}
+      </select></label>
+    </div>
+    <label className={s.check}><input type="checkbox" name="published" defaultChecked={item.published}/> Published in store</label>
+  </>
+}
+
+function OrderFields({item}) {
+  const currency=currencyOf(item.details)
+  return <>
+    <div className={s.summary}>
+      <b>{item.recipient}</b>
+      <p>{item.phone}</p><p>{item.address}</p>
+      <small>{item.id}</small>
+    </div>
+    {(Array.isArray(item.details.items) ? item.details.items : []).map(line=><div className={s.line} key={line.id}>
+      <span>{line.qty} × {line.name}</span><b>{money(line.qty*line.cents,currency)}</b>
+    </div>)}
+    <div className={s.line}><span>Delivery</span>{money(item.details.delivery,currency)}</div>
+    <div className={s.line}><span>Discount</span>{money(item.details.discount,currency)}</div>
+    <div className={s.line}><b>Order total</b><b>{money(item.details.total,currency)}</b></div>
+    <label>Order status<select name="status" defaultValue={item.status} required>
+      {!statuses.includes(item.status) && <option disabled>{item.status}</option>}
+      {statuses.map(status=><option key={status}>{status}</option>)}
+    </select></label>
+  </>
+}
+
+function Editor({item,op,photos,close,saved}) {
+  const dialog=useRef(null)
+  const [busy,setBusy]=useState(false)
+  const [error,setError]=useState('')
+  useEffect(()=>{
+    const el=dialog.current
+    el.showModal()
+    return ()=>el.close()
+  },[])
+  async function submit(event) {
+    event.preventDefault()
+    if (busy) return
+    const fields=new FormData(event.currentTarget)
+    const payload={op,id:item.id,version:item.version}
+    if (op==='status') payload.status=fields.get('status')
+    if (op==='create' || op==='update') {
+      for (const key of ['name','slug','category','photo']) payload[key]=fields.get(key).trim()
+      const input=fields.get('price')
+      if (input || !item.id || currencyOf(item)!=='AZN') {
+        try { payload.cents=usdCents(input) } catch (e) { return setError(e.message) }
+        payload.currency='USD'
+      }
+      payload.published=fields.has('published')
+    }
+    setBusy(true)
+    setError('')
+    try {
+      await api('',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)})
+      saved(op)
+    } catch (e) {
+      setBusy(false)
+      setError(e.message)
+    }
+  }
+  const title=op==='status' ? 'Order '+orderNumber(item.id) :
+    {create:'Add product',update:'Edit product',delete:'Delete product'}[op]
+  return <dialog ref={dialog} className={s.editor} aria-labelledby="editor-title" onCancel={e=>{e.preventDefault();if(!busy) close()}}>
+    <form onSubmit={submit}>
+      <h2 id="editor-title">{title}</h2>
+      {op==='delete' ? <p>Delete <b>{item.name}</b> permanently? This also removes it from wishlists. Existing order records are preserved.</p>
+        : op==='status' ? <OrderFields item={item}/> : <ProductFields item={item} photos={photos}/>}
+      {error && <p role="alert">{error}</p>}
+      <div className={s.actions}>
+        <button type="button" disabled={busy} className={s.light} onClick={close}>Cancel</button>
+        <button disabled={busy} className={op==='delete'?s.danger:''}>{busy?'Saving…':op==='delete'?'Delete permanently':op==='create'?'Add product':'Save changes'}</button>
+      </div>
+    </form>
+  </dialog>
+}
+
+export default function Admin({photos}) {
+  const [section,setSection]=useState('Dashboard')
+  const [page,setPage]=useState(0)
+  const [revision,setRevision]=useState(0)
+  const [data,setData]=useState(null)
+  const [editor,setEditor]=useState(null)
+  const [error,setError]=useState('')
+  const [notice,setNotice]=useState('')
+  useEffect(()=>{
+    const controller=new AbortController()
+    const restore=e=>{if(e.persisted)location.reload()}
+    window.addEventListener('pageshow',restore)
+    api('?section='+section.toLowerCase()+'&page='+page,{signal:controller.signal})
+      .then(result=>{if(!controller.signal.aborted)setData(result)})
+      .catch(e=>{if(!controller.signal.aborted)setError(e.message)})
+    return ()=>{controller.abort();window.removeEventListener('pageshow',restore)}
+  },[section,page,revision])
+
+  function go(next,number=0) {
+    setError('')
+    setNotice('')
+    setData(null)
+    setSection(next)
+    setPage(number)
+    setRevision(n=>n+1)
+  }
+  function saved(op) {
+    setEditor(null)
+    go(section,op==='create'?0:op==='delete' && data.length===1?Math.max(0,page-1):page)
+    setNotice({create:'Product added.',update:'Product updated.',delete:'Product deleted.',status:'Order status updated.'}[op])
+  }
+  const rows=Array.isArray(data)?data.slice(0,20):[]
+  return <div className={s.admin}>
+    <div className={s.top}><div><a href="/">ShopMix.com</a><span>Admin</span><a href="/">View store ↗</a></div></div>
+    <main className={s.layout}>
+      <div className={s.menu} aria-label="Admin sections" role="group">
+        {sections.map(name=><button key={name} aria-pressed={section===name} onClick={()=>go(name)}>{name==='CJ'?'CJdropshipping':name}</button>)}
+      </div>
+      <div className={s.content}>
+        <div className={s.bar}>
+          <h1>{section==='CJ'?'CJdropshipping':section}</h1>
+          <div className={s.actions}>
+            <button className={s.light} onClick={()=>go(section,page)}>Refresh</button>
+            {section==='Products' && <button onClick={()=>setEditor({op:'create',item:{}})}>+ Add product</button>}
+          </div>
+        </div>
+        {notice && <p role="status">{notice}</p>}
+        {error ? <p role="alert">{error}</p> : !data ? <p role="status">Loading {section.toLowerCase()}…</p> : <>
+          {section==='Dashboard' && <Dashboard data={data} go={go}/>}
+          {section==='Orders' && <OrderList rows={rows} edit={item=>setEditor({op:'status',item})}/>}
+          {section==='Discounts' && <Discounts rows={rows} api={api} refresh={first=>go('Discounts',first?0:page)}/>}
+          {section==='CJ' && <CJ rows={rows} api={api} refresh={()=>go('CJ',page)}/>}
+          {section==='Products' && rows.map(item=><div className={s.row} key={item.id}>
+            <Image src={'/'+item.photo} width={112} sizes="56px" height={112} alt=""/>
+            <div className={s.info}><b>{item.name}</b><small>{item.category} · {item.published?'Published':'Draft'}</small>
+              {item.description && <details><summary>Description &amp; SEO</summary>
+                <p>{item.description}</p><b>{item.seo_title}</b><p>{item.seo_description}</p>
+              </details>}
+            </div>
+            <b>{price(item)}</b>
+            <div className={s.actions}>
+              <button className={s.light} onClick={()=>item.photo.startsWith('cj-image/') ? go('CJ') : setEditor({op:'update',item})}>{item.photo.startsWith('cj-image/')?'Manage in CJ':'Edit'}</button>
+              <button className={s.remove} onClick={()=>setEditor({op:'delete',item})}>Delete</button>
+            </div>
+          </div>)}
+          {section==='Customers' && rows.map(item=><div className={s.row} key={item.user_id}>
+            <div className={s.info}><b>{[item.first_name,item.last_name].join(' ').trim() || 'Customer'}</b>
+              <small>{item.email}</small></div>
+            <span>{item.phone}</span><span className={s.badge}>{item.orders} {item.orders===1?'order':'orders'}</span>
+          </div>)}
+          {['Customers','Products'].includes(section) && !rows.length && <p className={s.blank}>No {section.toLowerCase()} yet.</p>}
+          {Array.isArray(data) && (page>0 || data.length>20) && <div className={s.bar}>
+            <button disabled={!page} onClick={()=>go(section,page-1)}>Previous</button>
+            Page {page+1}
+            <button disabled={data.length<=20} onClick={()=>go(section,page+1)}>Next</button>
+          </div>}
+        </>}
+      </div>
+    </main>
+    {editor && <Editor {...editor} photos={photos} close={()=>setEditor(null)} saved={saved}/>}
+  </div>
+}

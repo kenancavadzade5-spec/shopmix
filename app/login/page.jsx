@@ -1,13 +1,12 @@
+import {pageMetadata} from '../seo.mjs'
 import "../account.css";
 import Image from "next/image";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-export const metadata = {
-  title: "Sign in",
-  robots: { index: false, follow: false },
-};
+export const metadata=pageMetadata('/login')
 export default async function Login({ searchParams }) {
   const params = await searchParams;
+  const next = ["checkout", "payment", "cart", "admin"].includes(params.next) ? params.next : "";
   const jar = await cookies();
   if (
     !params.info &&
@@ -16,7 +15,7 @@ export default async function Login({ searchParams }) {
       process.env.NODE_ENV === "development" ? "sm-access" : "__Host-sm-access",
     )
   )
-    redirect("/profile");
+    redirect(next === "admin" ? "/admin" : next ? "/" + next + "?resume=1" : "/profile");
   return (
     <div className="signin">
       <header>
@@ -38,7 +37,9 @@ export default async function Login({ searchParams }) {
             Discover great deals, save your favorites and track every order.
           </p>
           <Image
-            priority
+            preload
+            fetchPriority="high"
+            sizes="(max-width: 900px) calc(100vw - 32px), calc(50vw - 88px)"
             src="/036613ce6d4bc58a.png"
             width={632}
             height={335}
@@ -54,7 +55,7 @@ export default async function Login({ searchParams }) {
               Sign-in could not be completed. Please try again.
             </div>
           )}
-          <a className="google" href="/auth/google">
+          <a className="google" href={next ? "/auth/google?next=" + next : "/auth/google"}>
             <img src="/google.svg" alt="" /> Continue with Google
           </a>
           <p>
@@ -62,8 +63,8 @@ export default async function Login({ searchParams }) {
           </p>
           <div>By continuing, you agree to our</div>
           <div>
-            <a href="#terms">Terms of Service</a> ・{" "}
-            <a href="#privacy">Privacy Policy</a>
+            <a href="/terms">Terms of Service</a> ・{" "}
+            <a href="/privacy">Privacy Policy</a>
           </div>
           <a href="/">← Back to shopping</a>
         </section>
@@ -71,8 +72,8 @@ export default async function Login({ searchParams }) {
       <footer>
         © ShopMix.com　
         <div>
-          <a href="#privacy">Privacy Policy</a>　·　
-          <a href="#terms">Terms of Service</a>　·　
+          <a href="/privacy">Privacy Policy</a>　·　
+          <a href="/terms">Terms of Service</a>　·　
           <a href="#help">Help Center</a>
         </div>
       </footer>

@@ -4,11 +4,15 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "start": "next start"
+    "start": "next start",
+    "mail:worker": "node --env-file-if-exists=.env.local api/mail-worker.mjs"
   },
   "dependencies": {
     "next": "^16.2.0",
     "react": "^19.2.4",
     "react-dom": "^19.2.4"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.4"
   }
 }
