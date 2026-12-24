@@ -17,10 +17,12 @@ export function proxy(request){
  const headers=new Headers(request.headers)
  headers.set('Content-Security-Policy',policy)
  const res=NextResponse.next({request:{headers}})
- if(privatePage || request.nextUrl.searchParams.has('code')) res.headers.set('X-Robots-Tag','noindex, nofollow')
+ const sensitive=privatePage || request.nextUrl.searchParams.has('code')
+ if(sensitive || process.env.VERCEL_ENV==='preview') res.headers.set('X-Robots-Tag','noindex, nofollow')
+ if(sensitive) res.headers.set('Cache-Control','private, no-store')
  res.headers.set('Content-Security-Policy',policy)
  res.headers.set('X-Content-Type-Options','nosniff')
- res.headers.set('Referrer-Policy','strict-origin-when-cross-origin')
+ res.headers.set('Referrer-Policy',sensitive?'no-referrer':'strict-origin-when-cross-origin')
  res.headers.set('Permissions-Policy','camera=(), microphone=(), geolocation=()')
  return res
 }

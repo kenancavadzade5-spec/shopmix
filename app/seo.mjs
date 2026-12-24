@@ -24,7 +24,7 @@ function metadata(path,title,description,image,alt,index) {
   return {
     title:{absolute:fullTitle},description,
     alternates:{canonical},
-    robots:index ? {index:true,follow:true,'max-image-preview':'large'} : {index:false,follow:false},
+    robots:index && process.env.VERCEL_ENV!=='preview' ? {index:true,follow:true,'max-image-preview':'large'} : {index:false,follow:false},
     openGraph:{type:'website',locale:'en_US',siteName:brand,url:canonical,title:fullTitle,
       description,images:[{url:absolute(image),alt}]},
     twitter:{card:'summary_large_image',title:fullTitle,description,images:[absolute(image)]}

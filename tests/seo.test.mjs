@@ -4,6 +4,17 @@ import {origin,pageMetadata,productMetadata,productSchema,sitemapEntries} from '
 
 const item={id:101,slug:'travel-bag',name:'Travel bag',category:'Accessories',photo:'bag.png',currency:'USD',cents:1250}
 
+test('preview pages cannot be indexed, including product pages',()=>{
+  const old=process.env.VERCEL_ENV
+  try {
+    process.env.VERCEL_ENV='preview'
+    for (const page of [pageMetadata('/'),productMetadata(item)]) assert.equal(page.robots.index,false)
+  } finally {
+    if(old===undefined) delete process.env.VERCEL_ENV
+    else process.env.VERCEL_ENV=old
+  }
+})
+
 test('only public pages are indexable and every page has distinct social metadata',()=>{
   const paths=['/','/login','/profile','/admin','/wishlist','/cart','/checkout','/payment']
   const titles=new Set()

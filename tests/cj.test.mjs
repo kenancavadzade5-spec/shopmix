@@ -31,6 +31,7 @@ test('CJ credentials, product and freight are server-verified; only a local prod
   })
   const paths=[]
   let disconnect=false
+  let inventory
   t.mock.method(global,'fetch',async(url,opts)=>{
     const target=new URL(url)
     if (disconnect) {
@@ -50,6 +51,7 @@ test('CJ credentials, product and freight are server-verified; only a local prod
     if (path==='product/query') return ok({pid:'p1',productNameEn:'Demo',productImageSet:['https://cf.cjdropshipping.com/a.jpg'],
       variants:[{vid:'v1',variantSku:'SKU1',variantKey:'Blue',variantSellPrice:'10.25'}]})
     if (path==='product/stock/queryByVid') {
+      if (inventory) return ok(inventory)
       const attempt=paths.filter(p=>p===path).length
       if (attempt===2) throw new DOMException('timeout','TimeoutError')
       if (attempt===3) return Response.json({code:1602001,result:false})
@@ -92,6 +94,14 @@ test('CJ credentials, product and freight are server-verified; only a local prod
   assert.equal(writes,2)
   assert.match((await uncertain.json()).error,/confirm the save/)
   assert.deepEqual(errors.mock.calls[0].arguments,['[CJ]','database save','TypeError'])
+  for (inventory of [[],[{countryCode:'US',totalInventoryNum:10}],[{countryCode:'CN',vid:'v2',totalInventoryNum:0}],
+    [{countryCode:'CN',totalInventoryNum:2147483648}]]) {
+    const sync=await cjRequest({...input,op:'cjSync'},assert.fail)
+    assert.equal(sync.status,422)
+  }
+  inventory=[{countryCode:'CN',vid:'v1',totalInventoryNum:0}]
+  const zero=await cjRequest({...input,op:'cjSync'},row=>Response.json(row))
+  assert.equal((await zero.json()).stock,0)
   assert.equal(paths.filter(p=>p==='authentication/getAccessToken').length,1)
   assert.ok(paths.every(p=>!p.includes('order')))
 })

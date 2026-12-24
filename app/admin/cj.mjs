@@ -109,10 +109,14 @@ async function inventory(vid,origin,pid) {
     requireValue(Array.isArray(variant.inventories) && variant.inventories.length,'CJ did not confirm inventory for this variant.')
     rows=variant.inventories.map(item=>({countryCode:item?.countryCode,totalInventoryNum:item?.totalInventory}))
   }
+  // A missing or unrelated response must never unpublish a product as zero stock.
   requireValue(Array.isArray(rows),'CJ did not return warehouse inventory.')
   const warehouses=rows.filter(r=>r?.countryCode===origin && (!r.vid || r.vid===vid))
+  requireValue(warehouses.length,'CJ did not confirm stock for this warehouse and variant.')
   requireValue(warehouses.every(r=>Number.isSafeInteger(r.totalInventoryNum) && r.totalInventoryNum>=0),'CJ stock is unavailable.')
-  return warehouses.reduce((sum,r)=>sum+r.totalInventoryNum,0)
+  const stock=warehouses.reduce((sum,r)=>sum+r.totalInventoryNum,0)
+  requireValue(stock<=2147483647,'CJ stock is outside the supported range.')
+  return stock
 }
 
 export async function quote(vid,origin,zip,pid) {

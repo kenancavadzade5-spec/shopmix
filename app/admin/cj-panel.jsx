@@ -125,7 +125,7 @@ export default function CJ({rows,api,refresh}) {
             <div className={s.line}>CJ unit cost <b>{usd(variant.cost)}</b></div>
             <div className={s.line}>US shipping <b>{method ? usd(method.shipping) : 'Quote required'}</b></div>
             <div className={s.line}>Estimated profit per unit <b>{cents && method && variant.cost!=null ? profit(cents-variant.cost-method.shipping) : '—'}</b></div>
-            <small>Based on one unit to this ZIP. Excludes discounts, payment fees and other costs.</small>
+            <small>One unit to {zip}. Rates and carriers vary by ZIP. Check other destinations before publishing. Excludes discounts, payment fees and other costs.</small>
           </div>
           <label className={s.check}><input name="published" type="checkbox" defaultChecked={existing?.published}/> Publish in store</label>
           <div className={s.actions}>

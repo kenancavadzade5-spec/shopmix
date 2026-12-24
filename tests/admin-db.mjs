@@ -75,6 +75,12 @@ const [order]=await call({op:'orders'})
 await assert.rejects(call({...order,op:'status',status:'Paid'}),{code:'22023'})
 await call({...order,op:'status',status:'Processing'})
 assert.equal((await call({op:'orders'}))[0].status,'Processing')
+await assert.rejects(call({...order,op:'status',status:'Shipped'}),{code:'PT409'})
+for(const status of ['Shipped','Out for delivery','Delivered','Returned','Pending confirmation','Confirmed','Cancelled']){
+  const [current]=await call({op:'orders'})
+  await call({...current,op:'status',status})
+  assert.equal((await call({op:'orders'}))[0].status,status)
+}
 // The USD migration must leave the original catalog and untagged orders in AZN.
 assert.equal((await call({op:'dashboard'})).recent[0].currency,'AZN')
 assert.deepEqual((await call({op:'orders'}))[0].details,{total:100})
