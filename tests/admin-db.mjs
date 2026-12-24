@@ -20,7 +20,11 @@ await db.exec(`
     $$ select nullif(current_setting('test.uid',true),'')::uuid $$;
   insert into auth.users(id,email) values ('${admin}','admin@example.test'), ('${member}','member@example.test');
 `)
-for (const file of readdirSync(migrations).filter(f=>f.endsWith('.sql')).sort()) {
+const files=readdirSync(migrations).filter(f=>f.endsWith('.sql')).sort()
+const hold=files.find(f=>f.endsWith('_checkout_hold.sql'))
+assert.ok(hold)
+// Exercise the underlying order lifecycle on fixtures before installing the launch hold.
+for (const file of files.filter(f=>f!==hold)) {
   await db.exec(readFileSync(new URL(file,migrations),'utf8'))
 }
 await db.exec(`
@@ -136,11 +140,20 @@ assert.deepEqual((await cart({op:'history'})).map(o=>o.details),[{total:100}])
 assert.deepEqual((await cart({op:'read'})).saved,[])
 console.log('PASS: separate customer order history and cart')
 await assert.rejects(cj({op:'list'}),{code:'42501'})
+const rates=async()=> (await db.query(`select public.shopmix_cj_rates('{"vid":"variant"}') data`)).rows[0].data
+await assert.rejects(rates(),{code:'42501'})
+await assert.rejects(db.query('select * from shopmix_private.cj_us_rates'),{code:'42501'})
 await assert.rejects(db.query('select * from shopmix_private.cj_variants'),{code:'42501'})
 await db.exec("set test.uid='"+admin+"'")
 const variant={op:'save',pid:'product',vid:'variant',sku:'SKU',variant:'Blue',category:'Home',name:'Local test',
   stock:2,cost:1000,shipping:450,cents:2000,origin:'CN',zip:'10001',carrier:'Test',photo:'cj-image/test',published:true}
 const imported=await cj(variant)
+await db.exec(`reset role;
+  insert into shopmix_private.cj_us_rates(vid,origin,zip,carrier,shipping)
+  values ('variant','CN','90001','Demo',450),('variant','CN','99501','Demo',630),
+         ('variant','US','90001','Other origin',900);
+  set role authenticated`)
+assert.deepEqual((await rates()).map(r=>r.shipping),[630,450])
 const [saved]=await cj({op:'list'})
 assert.equal(saved.profit,550)
 assert.equal(saved.product_id,imported.id)
@@ -257,5 +270,10 @@ await db.query("update auth.users set email='changed@example.test' where id=$1",
 assert.equal(await claim(),null)
 assert.equal((await db.query('select count(*)::int n from shopmix_private.order_emails where snapshot is not null')).rows[0].n,0)
 console.log('PASS: transactional email events, ordering, permissions, duplicate claims and retry expiry')
+await db.exec(readFileSync(new URL(hold,migrations),'utf8'))
+const beforeHold=await countMail()
+await assert.rejects(emailOrder(),{code:'PT403'})
+assert.equal(await countMail(),beforeHold)
+console.log('PASS: checkout hold rejects new orders before queueing mail')
 await db.close()
 console.log('PASS: migrations, access control, dashboard, customers, product CRUD, stale writes and order status')

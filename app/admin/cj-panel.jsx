@@ -5,6 +5,7 @@ import {money, usdCents} from '../money.mjs'
 import s from './panel.module.css'
 
 const usd=value=>money(value,'USD')
+const destinations={'90001':'Los Angeles','10001':'New York','60601':'Chicago','77001':'Houston','33101':'Miami','98101':'Seattle','99501':'Anchorage','96813':'Honolulu'}
 function profit(value) {
   return value<0 ? '−'+usd(-value) : usd(value)
 }
@@ -21,6 +22,7 @@ export default function CJ({rows,api,refresh}) {
   const [rate,setRate]=useState(0)
   const [sale,setSale]=useState('')
   const [existing,setExisting]=useState(null)
+  const [rates,setRates]=useState({})
   const variant=product?.variants.find(v=>v.vid===vid)
   const method=quote?.methods[rate]
   const images=[...new Set([variant?.photo,...(product?.images||[])].filter(Boolean))]
@@ -108,11 +110,15 @@ export default function CJ({rows,api,refresh}) {
             </button>)}
             {!images.length && <p role="alert">No supported product images available.</p>}
           </div>
+          {(!variant.photo || variant.photo!==photo) && <p role="status">
+            Gallery photo. Verify the selected color, quantity and included accessories before publishing.
+          </p>}
           <label>Store name<input key={vid} name="name" defaultValue={existing?.name || [product.name,variant.label].join(' · ').slice(0,160)} required maxLength={160}/></label>
           <label>Category<input name="category" required maxLength={80} defaultValue={existing?.category || product.category.slice(0,80)}/></label>
           <div className={s.pair}>
             <label>Ship from (country code)<input maxLength={2} value={origin} onChange={e=>{setOrigin(e.target.value.toUpperCase());setQuote(null)}}/></label>
-            <label>US destination ZIP<input inputMode="numeric" maxLength={5} value={zip} onChange={e=>{setZip(e.target.value);setQuote(null)}}/></label>
+            <label>US destination ZIP<input list="us-routes" inputMode="numeric" maxLength={5} value={zip} onChange={e=>{setZip(e.target.value);setQuote(null)}}/></label>
+            <datalist id="us-routes">{Object.entries(destinations).map(([id,city])=><option key={id} value={id}>{city}</option>)}</datalist>
           </div>
           <button type="button" className={s.light} disabled={!/^[A-Z]{2}$/.test(origin)||!/^\d{5}$/.test(zip)} onClick={calculate}>Check stock &amp; shipping</button>
           {quote && <p>Inventory in {origin}: <b>{quote.stock}</b> units</p>}
@@ -148,7 +154,21 @@ export default function CJ({rows,api,refresh}) {
         <small>Sale {usd(item.cents)} · Est. profit {profit(item.profit)}</small>
         <small>Stock checked {new Date(item.stock_checked_at).toLocaleString('en-US')}</small>
         <small>Freight quoted {new Date(item.quoted_at).toLocaleString('en-US')}</small>
+        {rates[item.vid] && <div className={s.summary}>
+          <b>US shipping · one unit from {item.origin}</b>
+          <small>Saved estimates, highest first. Check live rates before publishing. Gross profit excludes fees and discounts.</small>
+          {!rates[item.vid].length && <p>No saved estimates for this origin.</p>}
+          {rates[item.vid].map(r=><p key={r.zip}>
+            <b>{destinations[r.zip]} {r.zip} · {usd(r.shipping)}</b>
+            <small>{r.carrier} {r.days && '· '+r.days+' days'} · {new Date(r.quoted_at).toLocaleDateString('en-US')}</small>
+            <small>Gross profit {profit(item.cents-item.cost-r.shipping)}</small>
+          </p>)}
+        </div>}
       </div>
+      <button className={s.light} disabled={busy} aria-expanded={!!rates[item.vid]} onClick={()=>run(async()=>{
+        const data=rates[item.vid]?null:await post({op:'cjRates',vid:item.vid})
+        setRates(prev=>({...prev,[item.vid]:data}))
+      })}>{rates[item.vid]?'Hide rates':'US rates'}</button>
       <button className={s.light} disabled={busy} onClick={()=>changeStock('cjSync',item)}>Sync stock</button>
       {item.published && <button className={s.light} disabled={busy} onClick={()=>changeStock('cjUnpublish',item)}>Unpublish</button>}
       <button className={s.light} disabled={busy} onClick={()=>lookup('pid',item.pid,item)}>Review &amp; update</button>

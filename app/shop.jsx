@@ -66,7 +66,7 @@ export default function Shop({items,p,wishlist=false,cartPage=false}){
  <section><b>{p.category}</b><h1>{p.name}</h1>
  <h2><ProductPrice item={p}/></h2>
  <div><button onClick={()=>Q(Math.max(1,qty-1))}>−</button>　{qty}　<button onClick={()=>Q(Math.min(99,qty+1))}>+</button> {heart(p,true)}</div>
- <button disabled={busy||p.currency!=='USD'} onClick={()=>add(p,qty)}>{p.currency==='USD'?'Add to cart':'USD price pending'}</button><button className="dark" disabled={busy||p.currency!=='USD'} onClick={()=>add(p,qty,true)}>Buy now</button>{p.currency==='USD' && 'Free US shipping'}</section></div>
+ <button disabled={busy||p.currency!=='USD'} onClick={()=>add(p,qty)}>{p.currency==='USD'?'Add to cart':'USD price pending'}</button><p>Checkout is paused.</p></section></div>
  <div className="spec"><section><h2>Product description</h2>{p.description || p.name+' · '+p.category}</section><section><h2>Delivery &amp; returns</h2><a href="/shipping">US shipping</a> · <a href="/refund">Refunds &amp; returns</a></section></div>
  {cards('You may also like',items.filter(x=>x.id!==p.id).slice(0,4),'related')}</>:!items.length?<section className="emptyCatalog">
    <p>SHOPMIX · US STORE</p><h1>Our next collection is on the way.</h1>
@@ -79,7 +79,7 @@ export default function Shop({items,p,wishlist=false,cartPage=false}){
  {cards('More products',items.slice(5),'best')}
  <div className="trust">{['Order tracking','Free US shipping','Saved favorites','Order history'].map(t=><b key={t}>{t}</b>)}</div>
  </>}
- <footer id="about"><div><a className="logo" href="/">ShopMix.com</a><p>© ShopMix.com</p></div><div><b>Store policies</b><PolicyLinks /></div><div><a href="/profile?orders=1">My orders</a><p>No payment at checkout</p></div></footer>
+ <footer id="about"><div><a className="logo" href="/">ShopMix.com</a><p>© ShopMix.com</p></div><div><b>Store policies</b><PolicyLinks /></div><div><a href="/profile?orders=1">My orders</a><p>No payments accepted</p></div></footer>
  <div className="mobile"><a href="/">Home</a><button onClick={()=>show('Categories')}>Categories</button>{wishlist?wish:cartButton}{account}</div>
  </main><dialog ref={dialog} onClose={()=>P('')}><button style={{float:'right'}} onClick={()=>dialog.current.close()} aria-label="Close">×</button><h2>{panel}</h2>
  {!panel?null:panel==='Categories'?(cats.length?categories:<p>Our next collection is on the way.</p>):<>

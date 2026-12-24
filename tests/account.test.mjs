@@ -183,6 +183,11 @@ test("cart API isolates guests, rejects foreign writes and forwards the session"
     sent={url,opts}
     return Response.json({total:32300})
   })
+  for (const token of [undefined,"session"]) {
+    const blocked=await post({op:"submit",quote:{currency:"USD",total:0}},token)
+    assert.equal(blocked.status,403)
+    assert.equal(sent,undefined)
+  }
   const res=await post(payload,"session")
   assert.equal(res.status,200)
   assert.match(res.headers.get("cache-control"),/no-store/)

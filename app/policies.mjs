@@ -3,8 +3,8 @@ export const policies = {
     title: 'Shipping',
     summary: 'How US delivery works, when to expect an update and where to find tracking details.',
     sections: [
-      ['Where we ship', 'ShopMix accepts requests for US addresses. Enter a complete street address, apartment number if needed, city, state and ZIP code. Availability depends on the product and destination.'],
-      ['Delivery costs', 'Standard US shipping is included in the displayed USD price for eligible items. Review the order summary before submitting. Checkout currently records an unpaid request.'],
+      ['Where we ship', 'Checkout is paused. We are checking US delivery routes. Availability depends on the product and destination, including for Alaska and Hawaii.'],
+      ['Delivery costs', 'Standard US shipping is included in the displayed USD price for eligible items. Supplier estimates can vary by ZIP code. ShopMix is not accepting orders or payments at this time.'],
       ['Timing and delays', 'We check stock and available routes before confirming an order. Delivery estimates vary by warehouse, carrier and ZIP code. If we cannot meet a promised shipping date, we will offer a revised date and the option to cancel.'],
       ['Tracking a package', 'Sign in and open My orders. When a carrier and tracking number are available, they appear with the order. Separate packages may arrive on different days. Contact us promptly if the delivery address is wrong or a package is missing.']
     ]
@@ -31,11 +31,11 @@ export const policies = {
   },
   terms: {
     title: 'Terms of service',
-    summary: 'The terms for using ShopMix, reviewing prices and submitting an order request.',
+    summary: 'The terms for using ShopMix, reviewing prices and managing your account.',
     sections: [
       ['Your account', 'Use your own Google account and provide accurate information. Keep your account secure and sign out on shared devices. Do not interfere with the store, access another person’s account or misuse discount codes.'],
       ['Prices and availability', 'Purchasable items are priced in US dollars. Review the variant, quantity, delivery address, discounts and total before submitting. Stock and routes can change. Adding an item to the cart does not reserve it.'],
-      ['Order requests', 'Submitting checkout sends an unpaid request for review. It does not charge a card or guarantee fulfillment. We may contact you to confirm availability, correct an error or explain why a request cannot be fulfilled.'],
+      ['Order requests', 'Checkout is paused. No new order requests or payments are accepted. You can review your existing order history in your account.'],
       ['Updates and support', 'We use the email address associated with your account for order updates. Review Shipping and Refunds & returns for delivery problems and cancellations. Applicable consumer rights remain in effect.']
     ]
   }

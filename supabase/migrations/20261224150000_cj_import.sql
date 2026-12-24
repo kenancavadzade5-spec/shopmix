@@ -14,6 +14,14 @@ create table shopmix_private.cj_variants (
 alter table shopmix_private.cj_variants enable row level security;
 revoke all on shopmix_private.cj_variants from public,anon,authenticated;
 
+-- Fresh installs replay cj_us_rates before cj_import.
+do $$ begin
+  if to_regclass('shopmix_private.cj_us_rates') is not null then
+    alter table shopmix_private.cj_us_rates add constraint cj_us_rates_vid_fkey
+      foreign key(vid) references shopmix_private.cj_variants(vid) on delete cascade;
+  end if;
+end $$;
+
 create function public.shopmix_cj(payload jsonb)
 returns jsonb language plpgsql security definer set search_path='' as $$
 declare

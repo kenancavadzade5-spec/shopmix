@@ -1,6 +1,7 @@
 import {cjRequest} from './cj.mjs'
 
 export async function adminRPC(access,payload) {
+  if (payload.op==='cjRates') return rpc(access,'shopmix_cj_rates',{vid:payload.vid})
   if (['discounts','saveDiscount','deleteDiscount'].includes(payload.op)) return rpc(access,'shopmix_discounts',payload)
   if (payload.op==='cj') return rpc(access,'shopmix_cj',{op:'list',page:payload.page})
   if (!['cjLookup','cjQuote','cjImport','cjSync','cjUnpublish'].includes(payload.op)) return rpc(access,'shopmix_admin',payload)

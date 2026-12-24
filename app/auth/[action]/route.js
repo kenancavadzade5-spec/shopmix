@@ -166,7 +166,7 @@ async function handle(req, { params }) {
       const raw = await req.text();
       if (raw.length > 4096) return reply(413);
       try { payload = JSON.parse(raw); } catch { return reply(400); }
-      if (!["create","update","delete","status","cjLookup","cjQuote","cjImport","cjSync","cjUnpublish","saveDiscount","deleteDiscount"].includes(payload?.op)) return reply(400);
+      if (!["create","update","delete","status","cjLookup","cjQuote","cjRates","cjImport","cjSync","cjUnpublish","saveDiscount","deleteDiscount"].includes(payload?.op)) return reply(400);
     } else return reply(405);
   } else if (cart) {
     if (method === "GET") {
@@ -179,7 +179,7 @@ async function handle(req, { params }) {
       if (raw.length > 65536) return reply(413);
       try { payload = JSON.parse(raw); } catch { return reply(400); }
       if (!["add","set","merge","quote","submit"].includes(payload?.op)) return reply(400);
-      if (payload.op === "submit" && payload.quote?.currency !== "USD") return reply(409);
+      if (payload.op === "submit") return reply(403, {error:"Checkout is paused."});
     } else return reply(405);
   } else if (wishlist) {
     if (!["GET", "POST", "DELETE"].includes(method)) return reply(405);

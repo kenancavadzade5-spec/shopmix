@@ -146,11 +146,6 @@ export function ShoppingCart({state}) {
   const [code,setCode]=useState('')
   const label=count+(count===1?' item':' items')
   const signIn='/auth/google?next=cart'
-  function proceed() {
-    if (data.code) sessionStorage.checkoutPromo=data.code
-    else sessionStorage.removeItem('checkoutPromo')
-    location.assign(guest ? '/auth/google?next=checkout' : '/checkout')
-  }
   return <section className="cartSpace">
     <div><a href="/">Home</a> / <a href="/cart">Shopping cart</a></div>
     <h1>Shopping cart</h1>
@@ -190,7 +185,7 @@ export function ShoppingCart({state}) {
           <div>Discount <b>{data.discount?'−':''}{money(data.discount,data.currency)}</b></div>
           <div className="cartTotal">Total <strong>{money(data.total,data.currency)}</strong></div>
           <p>Free US shipping.</p>
-          <button disabled={busy} onClick={proceed}>{guest?'Sign in to checkout':'Proceed to checkout'} →</button>
+          <button disabled>Checkout is paused</button>
         </div>
       </div>
     </>}

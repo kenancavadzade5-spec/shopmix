@@ -14,8 +14,8 @@ const pages={
   '/wishlist':['My wishlist','View your saved ShopMix products and move your favorites to the cart.'],
   '/login':['Sign in','Sign in to ShopMix with Google to manage your account, saved items and orders.'],
   '/profile':['My account','Manage your ShopMix profile, addresses, order history and delivery updates.'],
-  '/checkout':['Checkout','Review your ShopMix cart and enter your contact and shipping information.'],
-  '/payment':['Payment review','Review your delivery information and order total before submitting an unpaid ShopMix order request.'],
+  '/checkout':['Checkout','Checkout is paused. No new orders are being accepted.'],
+  '/payment':['Payment review','Payments are unavailable. No payment details are collected.'],
   '/admin':['Admin','Manage ShopMix products, discounts, orders and customer profiles.']
 }
 
