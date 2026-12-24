@@ -29,6 +29,14 @@ await db.exec(`
   insert into public.shopmix_orders(user_id,details,recipient,phone,address)
     values ('${member}','{"total":100}', 'Test', '12345678', 'Local');
 `)
+await db.exec(`begin;
+  update public.products set published=false,description='Private draft' where id=1;
+  update public.products set seo_title='Public title' where id=2;
+  set local role anon;`)
+const storefront=await db.query('select * from public.shopmix_storefront()')
+assert.ok(!storefront.rows.some(p=>p.id===1))
+assert.equal(storefront.rows.find(p=>p.id===2).seo_title,'Public title')
+await db.exec('rollback')
 const call = async payload => (await db.query('select public.shopmix_admin($1::jsonb) as data',[JSON.stringify(payload)])).rows[0].data
 await db.exec('set role anon')
 await assert.rejects(call({op:'dashboard'}),{code:'42501'})

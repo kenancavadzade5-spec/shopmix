@@ -7,6 +7,7 @@ import {request} from '../cart-ui'
 import {money} from '../money.mjs'
 import ProductPrice from '../product-price'
 import {resumeCart} from './resume-cart.mjs'
+import PolicyLinks from '../policy-links'
 import s from './purchase.module.css'
 
 export const Purchase = createContext(null)
@@ -98,6 +99,6 @@ export default function PurchaseLayout({children}) {
         </div>
       </>}
     </main>
-    <div className={s.bottom}>© ShopMix.com<br/><a href="/profile?orders=1">My orders</a> · <a href="/">Continue shopping</a></div>
+    <div className={s.bottom}>© ShopMix.com<br/><a href="/profile?orders=1">My orders</a> · <a href="/">Continue shopping</a><PolicyLinks /></div>
   </div>
 }

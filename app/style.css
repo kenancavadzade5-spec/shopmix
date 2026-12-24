@@ -203,6 +203,16 @@ dialog .cats{display:grid}
 .salePrice .saleMinimum{flex-basis:100%;font-size:12px;line-height:1.4;font-weight:500;color:#52657f}
 .cartInfo .salePrice,.cartInfo .salePrice>span{color:#0759d9;font-size:inherit}
 .overview section,.grid article,.row a{min-width:0;overflow-wrap:anywhere}
+.policyLinks,.catalogCategories{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center}
+.policyLinks a{display:inline-flex;align-items:center;min-height:40px}
+.catalogCategories button{height:auto;min-height:44px;white-space:normal;overflow-wrap:anywhere}
+.emptyCatalog{margin:28px 0;padding:clamp(22px,6vw,76px);background:linear-gradient(120deg,#eef6ff,#e1edff);border-radius:22px}
+.emptyCatalog h1{font-size:clamp(32px,5vw,60px);max-width:19ch;line-height:1.08;letter-spacing:-.04em;margin:12px 0}
+.emptyCatalog p{max-width:54ch;color:#435571;line-height:1.6}
+.emptyCatalog p:first-child{font-size:12px;color:#0759d9;letter-spacing:.12em;font-weight:700}
+.emptyCatalog a{display:inline-flex;align-items:center;min-height:44px;margin-right:14px}
+.emptyCatalog a:last-child{color:#0759d9;font-weight:600}
+#about .policyLinks{flex-direction:column;align-items:start;gap:0}
 @media(max-width:820px){
   .grid article>button:not(.saveProduct){max-width:100%;white-space:normal;min-height:44px}
   .overview section button{min-height:44px}

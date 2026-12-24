@@ -63,8 +63,8 @@ export default async function Login({ searchParams }) {
           </p>
           <div>By continuing, you agree to our</div>
           <div>
-            <a href="#terms">Terms of Service</a> ・{" "}
-            <a href="#privacy">Privacy Policy</a>
+            <a href="/terms">Terms of Service</a> ・{" "}
+            <a href="/privacy">Privacy Policy</a>
           </div>
           <a href="/">← Back to shopping</a>
         </section>
@@ -72,8 +72,8 @@ export default async function Login({ searchParams }) {
       <footer>
         © ShopMix.com　
         <div>
-          <a href="#privacy">Privacy Policy</a>　·　
-          <a href="#terms">Terms of Service</a>　·　
+          <a href="/privacy">Privacy Policy</a>　·　
+          <a href="/terms">Terms of Service</a>　·　
           <a href="#help">Help Center</a>
         </div>
       </footer>

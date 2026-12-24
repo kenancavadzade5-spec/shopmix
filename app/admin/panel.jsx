@@ -211,7 +211,11 @@ export default function Admin({photos}) {
           {section==='CJ' && <CJ rows={rows} api={api} refresh={()=>go('CJ',page)}/>}
           {section==='Products' && rows.map(item=><div className={s.row} key={item.id}>
             <Image src={'/'+item.photo} width={112} sizes="56px" height={112} alt=""/>
-            <div className={s.info}><b>{item.name}</b><small>{item.category} · {item.published?'Published':'Draft'}</small></div>
+            <div className={s.info}><b>{item.name}</b><small>{item.category} · {item.published?'Published':'Draft'}</small>
+              {item.description && <details><summary>Description &amp; SEO</summary>
+                <p>{item.description}</p><b>{item.seo_title}</b><p>{item.seo_description}</p>
+              </details>}
+            </div>
             <b>{price(item)}</b>
             <div className={s.actions}>
               <button className={s.light} onClick={()=>item.photo.startsWith('cj-image/') ? go('CJ') : setEditor({op:'update',item})}>{item.photo.startsWith('cj-image/')?'Manage in CJ':'Edit'}</button>

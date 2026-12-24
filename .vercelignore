@@ -2,6 +2,7 @@
 /api/
 /supabase/
 /tests/
+/private-reports/
 /.github/
 /.env*
 *.pem

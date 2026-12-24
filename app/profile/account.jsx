@@ -252,8 +252,8 @@ export default function Account({ initialUser = null }) {
       <footer>
         © ShopMix.com
         <div>
-          <a href="/login?info=1#privacy">Privacy Policy</a>　·　
-          <a href="/login?info=1#terms">Terms of Service</a>　·　
+          <a href="/privacy">Privacy Policy</a>　·　
+          <a href="/terms">Terms of Service</a>　·　
           <a href="/login?info=1#help">Help Center</a>
         </div>
       </footer>

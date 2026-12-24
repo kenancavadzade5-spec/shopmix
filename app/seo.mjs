@@ -1,4 +1,5 @@
 import {price} from './money.mjs'
+import {policies} from './policies.mjs'
 
 const brand='ShopMix.com'
 const fallbackImage='/036613ce6d4bc58a.png'
@@ -8,7 +9,7 @@ export const origin=new URL(process.env.SITE_URL || (process.env.VERCEL_PROJECT_
 const absolute=path=>new URL(path,origin).href
 
 const pages={
-  '/':['Electronics, Fashion, Beauty & Home','Explore electronics, fashion, beauty and home essentials at ShopMix. Browse featured products, compare prices and get free US shipping.'],
+  '/':['Everyday essentials','Discover ShopMix collections and learn about US delivery, order requests and returns.'],
   '/cart':['Shopping cart','Review your ShopMix cart, change quantities and apply a promo code before checkout.'],
   '/wishlist':['My wishlist','View your saved ShopMix products and move your favorites to the cart.'],
   '/login':['Sign in','Sign in to ShopMix with Google to manage your account, saved items and orders.'],
@@ -38,11 +39,16 @@ export function pageMetadata(path) {
 
 export const productPath=p=>'/product/'+encodeURIComponent(p.slug)
 
+export function policyMetadata(key) {
+  const {title,summary}=policies[key]
+  return metadata('/'+key,title,summary,fallbackImage,'ShopMix',true)
+}
+
 export function productMetadata(p) {
   const terms=p.minimum_cents ? ' on qualifying orders' : ''
   const amount=p.currency==='USD' ? price(p)+terms+' with free US shipping.' : price(p)+'. USD price pending.'
   const description='Explore '+p.name+' in '+p.category+' at ShopMix. '+amount
-  return metadata(productPath(p),p.name,description,'/'+p.photo,p.name,true)
+  return metadata(productPath(p),p.seo_title || p.name,p.seo_description || description,'/'+p.photo,p.name,true)
 }
 
 export function productSchema(p) {
@@ -50,7 +56,7 @@ export function productSchema(p) {
   const url=meta.alternates.canonical
   const product={
     '@context':'https://schema.org','@type':'Product','@id':url+'#product',
-    url,name:p.name,description:meta.description,category:p.category,
+    url,name:p.name,description:p.description || meta.description,category:p.category,
     image:[meta.openGraph.images[0].url],sku:String(p.id)
   }
   // A conditional sale is not an unconditional unit offer. Use the regular price instead.
@@ -65,7 +71,7 @@ export function productSchema(p) {
 }
 
 export function sitemapEntries(items) {
-  return [{url:absolute('/')},...items.filter(p=>p.published!==false).map(p=>({
+  return [{url:absolute('/')},...Object.keys(policies).map(key=>({url:absolute('/'+key)})),...items.filter(p=>p.published!==false).map(p=>({
     url:absolute(productPath(p)),images:[absolute('/'+p.photo)]
   }))]
 }

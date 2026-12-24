@@ -26,4 +26,4 @@ export function proxy(request){
  res.headers.set('Permissions-Policy','camera=(), microphone=(), geolocation=()')
  return res
 }
-export const config={matcher:['/','/product/:path*','/login','/profile','/wishlist','/cart','/checkout','/payment','/admin']}
+export const config={matcher:['/','/product/:path*','/login','/profile','/wishlist','/cart','/checkout','/payment','/admin','/shipping','/refund','/privacy','/terms']}

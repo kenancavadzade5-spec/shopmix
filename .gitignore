@@ -9,3 +9,4 @@ node_modules
 *.pfx
 supabase/.temp/
 supabase/.branches/
+/private-reports/

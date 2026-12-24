@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {origin,pageMetadata,productMetadata,productSchema,sitemapEntries} from '../app/seo.mjs'
+import {origin,pageMetadata,productMetadata,productSchema,sitemapEntries,policyMetadata} from '../app/seo.mjs'
 
 const item={id:101,slug:'travel-bag',name:'Travel bag',category:'Accessories',photo:'bag.png',currency:'USD',cents:1250}
 
@@ -36,14 +36,28 @@ test('product canonical, schema, OG and image sitemap refer to the same public i
   const page=productMetadata(item)
   const schema=productSchema(item)
   const entries=sitemapEntries([item,{...item,slug:'draft',published:false}])
-  assert.equal(entries.length,2)
-  assert.equal(entries[1].url,page.alternates.canonical)
-  assert.deepEqual(entries[1].images,schema.image)
+  assert.equal(entries.length,6)
+  assert.equal(entries.at(-1).url,page.alternates.canonical)
+  assert.deepEqual(entries.at(-1).images,schema.image)
   assert.equal(schema.url,page.openGraph.url)
   assert.equal(schema.image[0],page.openGraph.images[0].url)
   assert.equal(schema.offers.price,'12.50')
   assert.equal(schema.offers.priceCurrency,'USD')
   assert.equal(schema.aggregateRating,undefined)
+})
+
+test('policies stay available without published products and draft copy stays private',()=>{
+  const entries=sitemapEntries([{...item,published:false}])
+  assert.equal(entries.length,5)
+  for(const key of ['shipping','refund','privacy','terms']) {
+    const page=policyMetadata(key)
+    assert.ok(entries.some(p=>p.url===page.alternates.canonical))
+    assert.ok(page.description)
+  }
+  const draft={...item,seo_title:'Travel organizer',description:'Bag details',seo_description:'Travel summary'}
+  assert.match(productMetadata(draft).title.absolute,/Travel organizer/)
+  assert.equal(productMetadata(draft).description,'Travel summary')
+  assert.equal(productSchema(draft).description,'Bag details')
 })
 
 test('conditional discounts and legacy prices are not advertised as unconditional USD deals',()=>{
