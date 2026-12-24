@@ -1,0 +1,11 @@
+# Render API and the standalone mail worker run outside Next.js.
+/api/
+/supabase/
+/tests/
+/.github/
+/.env*
+*.pem
+*.key
+*.p12
+*.pfx
+*.log

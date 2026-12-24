@@ -197,3 +197,8 @@ dialog .cats{display:grid}
  .cartQty{gap:0}
  .cartSpace{padding-bottom:36px}
 }
+
+.salePrice{display:inline-flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;max-width:100%;color:#0759d9;font-weight:700}
+.salePrice s{color:#64748b;font-size:.76em;font-weight:500;text-decoration-thickness:1.5px}
+.salePrice .saleMinimum{flex-basis:100%;font-size:12px;line-height:1.4;font-weight:500;color:#52657f}
+.cartInfo .salePrice,.cartInfo .salePrice>span{color:#0759d9;font-size:inherit}

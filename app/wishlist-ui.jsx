@@ -1,4 +1,5 @@
 'use client'
+import ProductPrice from './product-price'
 import {useEffect, useState, useRef} from 'react'
 import Image from 'next/image'
 
@@ -18,11 +19,15 @@ export function useWishlist() {
       setError('')
       try {
         const res = await fetch('/auth/wishlist', {cache:'no-store'})
-        if (!res.ok) throw Error()
-        const data = await res.json()
+        if (!res.ok && res.status !== 401) throw Error()
+        const data = res.status === 401 ? {guest:true} : await res.json()
         if (!active || current !== version) return
-        const list = data.guest ? JSON.parse(localStorage.likes || '[]').reverse()
-          : data.map(row => row.product_id)
+        let list
+        if (data.guest) {
+          let local
+          try { local = JSON.parse(localStorage.likes || '[]') } catch {}
+          list = Array.isArray(local) ? local.reverse() : []
+        } else list = data.map(row => row.product_id)
         setIds([...new Set(list.filter(Number.isInteger))])
         setMode(data.guest ? 'guest' : 'account')
       } catch {
@@ -91,8 +96,8 @@ const descriptions = {
 export function Favorites({saved, mode, heart, add, busy}) {
   const [sort, setSort] = useState('recent')
   const list = [...saved]
-  if (sort === 'low') list.sort((a,b) => a.cents - b.cents)
-  if (sort === 'high') list.sort((a,b) => b.cents - a.cents)
+  if (sort === 'low') list.sort((a,b) => a.currency===b.currency ? a.cents - b.cents : a.currency==='USD'?-1:1)
+  if (sort === 'high') list.sort((a,b) => a.currency===b.currency ? b.cents - a.cents : a.currency==='USD'?-1:1)
   return <section className="favorites">
     <div><a href="/">Home</a> / Wishlist</div>
     <h1>My wishlist</h1>
@@ -109,12 +114,12 @@ export function Favorites({saved, mode, heart, add, busy}) {
       {list.length === 0 ? <div className="noWishes">Your wishlist is empty. Tap a heart to save a product.</div> :
       <div className="grid">{list.map(x => <article key={x.id}>
         {heart(x)}
-        <a href={'/product/'+x.slug}><Image src={'/'+x.photo} width={456} height={300} alt=""/>{x.name}</a>
+        <a href={'/product/'+x.slug}><Image src={'/'+x.photo} width={456} sizes="(max-width: 820px) 44vw, (max-width: 1120px) 29vw, (max-width: 1440px) 17vw, 230px" height={300} alt=""/>{x.name}</a>
         <p>{descriptions[x.slug] || x.category}</p>
-        <strong>{(x.cents/100).toFixed(2)} AZN</strong>
+        <strong><ProductPrice item={x}/></strong>
         {typeof x.in_stock === 'boolean' && <small>{x.in_stock === false ? 'Out of stock' : 'In stock'}</small>}
-        <button className="wishCart" disabled={busy || x.in_stock === false} onClick={()=>add(x)}>
-          {x.in_stock === false ? 'Unavailable' : 'Add to cart'}
+        <button className="wishCart" disabled={busy || x.currency !== "USD" || x.in_stock === false} onClick={()=>add(x)}>
+          {x.currency !== 'USD' ? 'USD price pending' : x.in_stock === false ? 'Unavailable' : 'Add to cart'}
         </button>
       </article>)}</div>}
     </>}

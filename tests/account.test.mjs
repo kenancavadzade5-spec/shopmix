@@ -8,7 +8,7 @@ const origin = "https://getshopmix.com";
 const source = readFileSync(
   new URL("../app/auth/[action]/route.js", import.meta.url),
   "utf8",
-).replace(
+).replace('"../../admin/rpc.mjs"', JSON.stringify(new URL("../app/admin/rpc.mjs", import.meta.url).href)).replace(
   /import \{ NextResponse \} from [^;]+;/,
   `
 class NextResponse extends Response {
@@ -18,6 +18,7 @@ class NextResponse extends Response {
 }`,
 );
 process.env.NODE_ENV = "production";
+process.env.SITE_URL = origin;
 const auth = await import(
   "data:text/javascript;base64," + Buffer.from(source).toString("base64")
 );
@@ -182,4 +183,176 @@ test("cart API isolates guests, rejects foreign writes and forwards the session"
   assert.equal(sent.opts.headers.Authorization,"Bearer session")
   assert.deepEqual(JSON.parse(sent.opts.body),{payload})
   assert.deepEqual(await res.json(),{total:32300})
+})
+
+
+const googleSession = {
+  access_token: "access", refresh_token: "refresh", expires_in: 3600,
+  user: { identities: [{ provider: "google" }] },
+};
+
+test("OAuth returns to the requested purchase step and consumes the cookies", async t => {
+  t.mock.method(global, "fetch", async () => Response.json(googleSession));
+  for (const step of ["checkout", "payment", "cart"]) {
+    const start = await call("google", "GET", {}, origin, "next=" + step);
+    assert.ok(start.jar["__Host-sm-return-cart"].httpOnly);
+    const end = await call("callback", "GET", start.jar);
+    assert.equal(end.headers.get("location"), origin + "/" + step + "?resume=1");
+    assert.equal(end.jar["__Host-sm-return-cart"].maxAge, 0);
+    assert.equal(end.jar["__Host-sm-verifier"].maxAge, 0);
+    assert.equal(end.jar["__Host-sm-access"].value, "access");
+    const cancelled = await call("callback", "GET", start.jar, origin, "error=denied");
+    assert.equal(cancelled.headers.get("location"), origin + "/login?error=signin&next=" + step);
+  }
+});
+
+test("purchase redirects reject arbitrary destinations and require a PKCE verifier", async t => {
+  t.mock.method(global, "fetch", async () => Response.json(googleSession));
+  const start = await call("google", "GET", {}, origin, "next=//other.example");
+  start.jar["__Host-sm-return-cart"].value = "https://other.example";
+  const end = await call("callback", "GET", start.jar);
+  assert.equal(end.headers.get("location"), origin + "/profile");
+  const missing = await call("callback", "GET", {"__Host-sm-return-cart":{value:"payment"}});
+  assert.equal(missing.headers.get("location"), origin + "/login?error=signin&next=payment");
+  assert.equal(missing.jar["__Host-sm-access"], undefined);
+});
+
+test("existing Google session and rotated refresh token skip the chooser", async t => {
+  t.mock.method(global, "fetch", async (url, options) => {
+    if (url.endsWith("/user")) {
+      if (options.headers.Authorization === "Bearer valid") return Response.json(googleSession.user);
+      return new Response(null,{status:401});
+    }
+    assert.match(url, /grant_type=refresh_token/);
+    return Response.json(googleSession);
+  });
+  for (const value of ["valid","expired"]) {
+    const res = await call("google", "GET", {
+      "__Host-sm-access":{value}, "__Host-sm-refresh":{value:"old"},
+    }, origin, "next=payment");
+    assert.equal(res.headers.get("location"), origin + "/payment?resume=1");
+    if (value==="expired") assert.equal(res.jar["__Host-sm-refresh"].value, "refresh");
+  }
+});
+
+test("OAuth uses the configured app origin and rejects mismatched start hosts", async () => {
+  const app = "https://shop.example";
+  process.env.SITE_URL = app;
+  try {
+    const configured = await import("data:text/javascript;base64," + Buffer.from(source+"\n// configured").toString("base64"));
+    const start = host => configured.GET({
+      method:"GET", headers:new Headers(), nextUrl:new URL("/auth/google",host),
+      cookies:{get:()=>undefined},
+    }, {params:{action:"google"}});
+    assert.equal((await start(origin)).status,400);
+    const url = new URL((await start(app)).headers.get("location"));
+    assert.equal(url.searchParams.get("redirect_to"),app+"/auth/callback");
+  } finally {
+    process.env.SITE_URL = origin;
+  }
+});
+
+test("localhost OAuth ignores production SITE_URL and resumes checkout with a session", async t => {
+  const local = "http://localhost:3000";
+  const oldPort = process.env.PORT;
+  process.env.NODE_ENV = "development";
+  process.env.PORT = "3000";
+  try {
+    const dev = await import("data:text/javascript;base64," + Buffer.from(source+"\n// local").toString("base64"));
+    const get = (action,query,jar={}) => dev.GET({
+      method:"GET", headers:new Headers(),
+      nextUrl:new URL("/auth/"+action+"?"+query,local),
+      cookies:{get:key=>jar[key]},
+    }, {params:{action}});
+    const start = await get("google","next=checkout");
+    const url = new URL(start.headers.get("location"));
+    assert.equal(url.searchParams.get("redirect_to"),local+"/auth/callback");
+    assert.equal(start.jar["sm-return-cart"].value,"checkout");
+    t.mock.method(global,"fetch",async (endpoint,init)=>{
+      assert.match(endpoint,/token\?grant_type=pkce$/);
+      assert.deepEqual(JSON.parse(init.body),{
+        auth_code:"local-code",code_verifier:start.jar["sm-verifier"].value,
+      });
+      return Response.json(googleSession);
+    });
+    const result = await get("callback","code=local-code",start.jar);
+    assert.equal(result.headers.get("location"),local+"/checkout?resume=1");
+    assert.ok(result.jar["sm-access"].httpOnly);
+    assert.ok(result.jar["sm-refresh"].httpOnly);
+    assert.equal((await (await get("session","",result.jar)).json()).signedIn,true);
+  } finally {
+    process.env.NODE_ENV = "production";
+    if (oldPort === undefined) delete process.env.PORT;
+    else process.env.PORT = oldPort;
+  }
+});
+
+
+test("order history only forwards the session and ignores user-supplied account IDs", async t => {
+  const query = "history=1&user_id=other&op=submit"
+  assert.deepEqual(await (await call("cart","GET",{},origin,query)).json(),{guest:true})
+  t.mock.method(global,"fetch",async (url,opts)=>{
+    assert.match(url,/rpc\/shopmix_cart$/)
+    assert.equal(opts.headers.Authorization,"Bearer owner")
+    assert.deepEqual(JSON.parse(opts.body),{payload:{op:"history"}})
+    assert.equal(opts.cache,"no-store")
+    return Response.json([])
+  })
+  const response = await call("cart","GET",{"__Host-sm-access":{value:"owner"}},origin,query)
+  assert.match(response.headers.get("cache-control"),/private, no-store/)
+  assert.deepEqual(await response.json(),[])
+})
+
+
+test("admin API rejects guests, cross-origin writes and unsupported operations", async t=>{
+  const post = (payload,site=origin,jar={})=>auth.POST({
+    method:"POST",nextUrl:new URL("/auth/admin",origin),
+    headers:new Headers({origin:site,"content-type":"application/json"}),
+    cookies:{get:key=>jar[key]},text:async()=>JSON.stringify(payload),
+  },{params:{action:"admin"}})
+  assert.equal((await call("admin")).status,401)
+  assert.equal((await post({op:"delete"})).status,401)
+  assert.equal((await post({op:"create"},"https://other.example")).status,403)
+  assert.equal((await post({op:"grant"})).status,400)
+  assert.equal((await call("admin","GET",{},origin,"section=delete")).status,400)
+  assert.equal((await call("admin","DELETE")).status,405)
+  const jar={"__Host-sm-access":{value:"member"}}
+  t.mock.method(global,"fetch",async(url,opts)=>{
+    assert.match(url,/rpc\/shopmix_admin$/)
+    assert.equal(opts.headers.Authorization,"Bearer member")
+    assert.equal(opts.cache,"no-store")
+    return Response.json({code:"42501",message:"private detail"},{status:403})
+  })
+  for (const response of [await call("admin","GET",jar),await post({op:"delete",id:2},origin,jar)]) {
+    assert.equal(response.status,403)
+    assert.deepEqual(await response.json(),{})
+  }
+})
+
+test("admin forwards only the requested page with the authenticated token",async t=>{
+  const jar={"__Host-sm-access":{value:"admin"}}
+  t.mock.method(global,"fetch",async(url,opts)=>{
+    assert.equal(opts.headers.Authorization,"Bearer admin")
+    assert.deepEqual(JSON.parse(opts.body),{payload:{op:"customers",page:2}})
+    return Response.json([])
+  })
+  const res=await call("admin","GET",jar,origin,"section=customers&page=2&user_id=other")
+  assert.equal(res.status,200)
+  assert.match(res.headers.get("cache-control"),/private, no-store/)
+  assert.deepEqual(await res.json(),[])
+})
+
+test("admin login resumes the panel and requires a separate permission check",async t=>{
+  let status=403
+  t.mock.method(global,"fetch",async url=>url.includes("grant_type=pkce")
+    ? Response.json(googleSession) : Response.json({allowed:status===200},{status}))
+  const start=await call("google","GET",{},origin,"next=admin")
+  const end=await call("callback","GET",start.jar)
+  assert.equal(end.headers.get("location"),origin+"/admin")
+  const check=()=>call("admin","GET",end.jar,origin,"enter=1")
+  assert.equal((await check()).status,403)
+  status=404
+  assert.equal((await check()).status,503)
+  status=200
+  assert.equal((await check()).headers.get("location"),origin+"/admin")
 })

@@ -1,11 +1,9 @@
+import {pageMetadata} from '../seo.mjs'
 import "../account.css";
 import Account from "./account";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-export const metadata = {
-  title: "My account",
-  robots: { index: false, follow: false },
-};
+export const metadata=pageMetadata('/profile')
 export default async function Profile() {
   const jar = await cookies();
   const prefix = process.env.NODE_ENV === "development" ? "sm-" : "__Host-sm-";

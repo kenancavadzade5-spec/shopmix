@@ -1,5 +1,6 @@
 "use client";
 import { useState, useEffect, useRef } from "react";
+import Orders from "./orders";
 const labels = [
   "My profile",
   "My orders",
@@ -143,33 +144,39 @@ export default function Account() {
         </div>
         <h1>My account</h1>
         <div className="panes">
-          <div className="identity box">
-            {avatar}
-            <div>
-              <h3>{name}</h3>
-              {user.email}
-              <small>Signed in with Google</small>
+          <div className="accountSidebar">
+            <div className="identity box">
+              {avatar}
+              <div>
+                <h3>{name}</h3>
+                {user.email}
+                <small>Signed in with Google</small>
+              </div>
             </div>
+            <section className="options box">
+              <h3>Account options</h3>
+              {labels.map((label, i) => (
+                <button
+                  key={label}
+                  aria-pressed={tab === i}
+                  onClick={() => {
+                    if (i === 2) return location.assign("/wishlist");
+                    const url = new URL(location.href);
+                    if (i === 1) url.searchParams.set("orders", "1");
+                    else url.searchParams.delete("orders");
+                    history.replaceState(history.state, "", url);
+                    T(i);
+                    N("");
+                    window.scrollTo(0, 0);
+                  }}
+                >
+                  {icon(icons[i])}
+                  {label}
+                </button>
+              ))}
+              {logout}
+            </section>
           </div>
-          <section className="options box">
-            <h3>Account options</h3>
-            {labels.map((label, i) => (
-              <button
-                key={label}
-                aria-pressed={tab === i}
-                onClick={() => {
-                  if (i === 2) return location.assign("/wishlist");
-                  T(i);
-                  N("");
-                  window.scrollTo(0, 0);
-                }}
-              >
-                {icon(icons[i])}
-                {label}
-              </button>
-            ))}
-            {logout}
-          </section>
           <section className="personal box">
             <h2>{tab === 0 ? "Personal information" : labels[tab]}</h2>
             {tab === 0 && <p>Manage your name and contact details.</p>}
@@ -269,24 +276,4 @@ export default function Account() {
       </dialog>
     </div>
   );
-}
-
-function Orders() {
-  const [orders,setOrders]=useState(null)
-  useEffect(()=>{
-    let active=true
-    fetch('/auth/cart?history=1',{cache:'no-store'}).then(r=>r.json())
-      .then(rows=>{if(active)setOrders(Array.isArray(rows)?rows:false)})
-      .catch(()=>{if(active)setOrders(false)})
-    return ()=>{active=false}
-  },[])
-  if(orders===null)return <p>Loading orders…</p>
-  if(!orders)return <p>Could not load orders.</p>
-  if(!orders.length)return <p>You have no orders yet. <a href="/">Back to shop</a></p>
-  return <div>{orders.map(o=><article key={o.id} style={{marginBottom:12}}>
-    <b>{o.status} · {new Date(o.created_at).toLocaleDateString()}</b>
-    <span style={{overflowWrap:'anywhere'}}>{o.id}</span>
-    {o.details.items.map(x=><a key={x.id} href={'/product/'+x.slug}>{x.qty} × {x.name}</a>)}
-    <strong>{(o.details.total/100).toFixed(2)} AZN</strong>
-  </article>)}</div>
 }
