@@ -147,10 +147,29 @@ export async function cjRequest(input,save) {
     if (input.op==='cjSync' || input.op==='cjUnpublish') {
       const sync=input.op==='cjSync'
       stage='inventory'
-      const stock=sync ? await inventory(vid,origin) : undefined
+      if (!sync) {
+        stage='database save'
+        return await save({op:'unpublish',vid,origin,version:input.version})
+      }
+      requireValue(identifier(input.pid) && /^\d{5}$/.test(zip) && identifier(input.carrier),
+        'Refresh this CJ product before syncing stock and cost.')
+      const product=await lookup('pid',input.pid)
+      const variant=product.variants.find(item=>item.vid===vid)
+      requireValue(variant && variant.sku===input.sku && variant.cost!==null,
+        'CJ variant or supplier price changed. Review the product before syncing.')
+      stage='stock and shipping'
+      const {stock,methods}=await quote(vid,origin,zip,product.pid)
+      if (!stock) {
+        stage='database save'
+        return await save({op:'sync',vid,origin,version:input.version,stock:0})
+      }
+      const method=methods.find(item=>item.carrier===input.carrier)
+      requireValue(method,'The saved shipping method is no longer available. Review rates before syncing.')
       stage='database save'
-      return await save({op:sync?'sync':'unpublish',vid,origin,version:input.version,
-        stock})
+      return await save({op:'save',pid:product.pid,vid,sku:variant.sku,variant:variant.label,
+        photo:input.photo,name:input.name,category:input.category,cents:input.cents,
+        published:input.published===true,origin,zip,stock,cost:variant.cost,
+        shipping:method.shipping,carrier:method.carrier,version:input.version})
     }
     if (input.op==='cjQuote') stage='stock and shipping'
     if (input.op==='cjQuote') return Response.json(await quote(vid,origin,zip))

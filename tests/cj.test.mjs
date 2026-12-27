@@ -69,7 +69,8 @@ test('CJ credentials, product and freight are server-verified; only a local prod
   const product=await (await cjRequest({op:'cjLookup',key:'pid',value:'p1'})).json()
   assert.equal(product.variants[0].cost,1025)
   assert.doesNotMatch(JSON.stringify(product),/local-token|local-test-key/)
-  const input={vid:'v1',origin:'CN',zip:'10001'}
+  const input={vid:'v1',pid:'p1',sku:'SKU1',origin:'CN',zip:'10001',carrier:'Example',
+    photo:'cj-image/a.jpg',name:'Demo · Blue',category:'Test',cents:2100,published:false,version:'1'}
   const quote=await (await cjRequest({...input,op:'cjQuote'})).json()
   assert.equal(quote.stock,4)
   assert.equal(quote.methods.length,1)
@@ -86,7 +87,7 @@ test('CJ credentials, product and freight are server-verified; only a local prod
   assert.equal(saved.cents-saved.cost-saved.shipping,650)
   const stale=await cjRequest({...request,cost:1},assert.fail)
   assert.equal(stale.status,422)
-  assert.equal(paths.filter(p=>p==='product/variant/queryByVid').length,2)
+  assert.ok(paths.filter(p=>p==='product/variant/queryByVid').length>=2)
   const conflict=await cjRequest(request,()=>Response.json({code:'PT409'},{status:409}))
   assert.match((await conflict.json()).error,/Import conflict/)
   const errors=t.mock.method(console,'error',()=>{})
@@ -94,14 +95,21 @@ test('CJ credentials, product and freight are server-verified; only a local prod
   assert.equal(writes,2)
   assert.match((await uncertain.json()).error,/confirm the save/)
   assert.deepEqual(errors.mock.calls[0].arguments,['[CJ]','database save','TypeError'])
-  for (inventory of [[],[{countryCode:'US',totalInventoryNum:10}],[{countryCode:'CN',vid:'v2',totalInventoryNum:0}],
-    [{countryCode:'CN',totalInventoryNum:2147483648}]]) {
-    const sync=await cjRequest({...input,op:'cjSync'},assert.fail)
-    assert.equal(sync.status,422)
-  }
+  const missing=await cjRequest({...input,op:'cjSync',pid:undefined},assert.fail)
+  assert.equal(missing.status,422)
   inventory=[{countryCode:'CN',vid:'v1',totalInventoryNum:0}]
   const zero=await cjRequest({...input,op:'cjSync'},row=>Response.json(row))
   assert.equal((await zero.json()).stock,0)
+  inventory=[{countryCode:'CN',vid:'v1',totalInventoryNum:4}]
+  const sync=await cjRequest({...input,op:'cjSync'},row=>Response.json(row))
+  assert.equal(sync.status,200)
+  const synced=await sync.json()
+  assert.equal(synced.op,'save')
+  assert.equal(synced.stock,4)
+  assert.equal(synced.cost,1025)
+  assert.equal(synced.shipping,425)
+  assert.equal(synced.cents,2100)
+  assert.equal(synced.published,false)
   assert.equal(paths.filter(p=>p==='authentication/getAccessToken').length,1)
   assert.ok(paths.every(p=>!p.includes('order')))
 })

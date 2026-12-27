@@ -61,7 +61,10 @@ export default function CJ({rows,api,refresh}) {
   }
   function changeStock(op,item) {
     run(async()=>{
-      await post({op,vid:item.vid,origin:item.origin,version:item.version})
+      await post({op,vid:item.vid,pid:item.pid,sku:item.sku,variant:item.variant,
+        origin:item.origin,zip:item.zip,carrier:item.carrier,photo:item.photo,
+        name:item.name,category:item.category,cents:item.cents,published:item.published,
+        version:item.version})
       refresh()
     })
   }
@@ -169,7 +172,7 @@ export default function CJ({rows,api,refresh}) {
         const data=rates[item.vid]?null:await post({op:'cjRates',vid:item.vid})
         setRates(prev=>({...prev,[item.vid]:data}))
       })}>{rates[item.vid]?'Hide rates':'US rates'}</button>
-      <button className={s.light} disabled={busy} onClick={()=>changeStock('cjSync',item)}>Sync stock</button>
+      <button className={s.light} disabled={busy} onClick={()=>changeStock('cjSync',item)}>Sync stock &amp; CJ cost</button>
       {item.published && <button className={s.light} disabled={busy} onClick={()=>changeStock('cjUnpublish',item)}>Unpublish</button>}
       <button className={s.light} disabled={busy} onClick={()=>lookup('pid',item.pid,item)}>Review &amp; update</button>
     </div>)}
