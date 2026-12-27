@@ -1,9 +1,14 @@
 import {setTimeout as delay} from 'node:timers/promises'
 import {mailConfig,processOne} from './mail-queue.mjs'
+import {scheduleCJ,runCJ} from './cj-worker.mjs'
 
 const config=mailConfig(process.env)
 let running=true
-for (const signal of ['SIGINT','SIGTERM']) process.once(signal,()=>{running=false})
+const stopCJ=scheduleCJ(()=>runCJ(config))
+for (const signal of ['SIGINT','SIGTERM']) process.once(signal,()=>{
+  running=false
+  stopCJ()
+})
 
 while (running) {
   let pause=10000

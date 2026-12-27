@@ -171,7 +171,7 @@ assert.equal((await cj({op:'list'}))[0].published,false)
 console.log('PASS: CJ permissions, private cost, shipping, profit, stock limits and duplicate prevention')
 await db.exec("set role authenticated; set test.uid='"+admin+"'")
 await assert.rejects(db.query("select public.shopmix_cj_auto_sync('{\"op\":\"list\"}'::jsonb)"),{code:'42501'})
-await db.exec("reset role; set role service_role; set request.jwt.claim.role='service_role'")
+await db.exec("reset role; set role service_role")
 const autoRows=(await db.query("select public.shopmix_cj_auto_sync('{\"op\":\"list\"}'::jsonb) as data")).rows[0].data
 assert.equal(autoRows.length,1)
 assert.equal(autoRows[0].cents,2000)
