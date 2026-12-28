@@ -49,6 +49,7 @@ function Dashboard({data,go}) {
         <span>{title} ↗</span><strong>{value.toLocaleString('en-US')}</strong><small>{detail}</small>
       </button>)}
     </div>
+    <div className={s.review}><h2>{data.products-data.published} drafts to review</h2><button onClick={()=>go('Products')}>Open catalog</button></div>
     <div className={s.bar}><h2>Recent orders</h2><button className={s.light} onClick={()=>go('Orders')}>All orders →</button></div>
     <OrderList rows={data.recent}/>
   </>
@@ -190,14 +191,14 @@ export default function Admin({photos}) {
   }
   const rows=Array.isArray(data)?data.slice(0,20):[]
   return <div className={s.admin}>
-    <div className={s.top}><div><a href="/">ShopMix.com</a><span>Admin</span><a href="/">View store ↗</a></div></div>
+    <div className={s.top}><div><a href="/">ShopMix</a><span>STUDIO</span><a href="/">View store ↗</a></div></div>
     <main className={s.layout}>
       <div className={s.menu} aria-label="Admin sections" role="group">
-        {sections.map(name=><button key={name} aria-pressed={section===name} onClick={()=>go(name)}>{name==='CJ'?'CJdropshipping':name}</button>)}
+        {sections.map(name=><button key={name} aria-pressed={section===name} onClick={()=>go(name)}>{name==='CJ'?'CJ import':name}</button>)}
       </div>
       <div className={s.content}>
         <div className={s.bar}>
-          <h1>{section==='CJ'?'CJdropshipping':section}</h1>
+          <h1>{section==='CJ'?'CJ import':section}</h1>
           <div className={s.actions}>
             <button className={s.light} onClick={()=>go(section,page)}>Refresh</button>
             {section==='Products' && <button onClick={()=>setEditor({op:'create',item:{}})}>+ Add product</button>}

@@ -1,5 +1,6 @@
 "use client";
 import { useState, useEffect, useRef } from "react";
+import {StoreHeader} from '../store-frame'
 import Orders from "./orders";
 import ProfileStatus from "./status";
 const labels = [
@@ -115,33 +116,11 @@ export default function Account({ initialUser = null }) {
     </form>
   );
   return (
-    <div className="account">
-      <aside>Big savings at ShopMix!　•　Fast delivery</aside>
-      <header>
-        <a className="logo" href="/">
-          ShopMix.com
-        </a>
-        <form action="/" className="lookup">
-          {icon("search")}
-          <input
-            name="q"
-            aria-label="Search"
-            placeholder="Search products, categories or brands..."
-          />
-        </form>
-        <a href="/wishlist">{icon("heart")} Wishlist</a>
-        <a href="/cart" aria-label="Cart">
-          {icon("cart")}
-          <span>Cart</span>
-        </a>
-        {avatar}
-        <span>{user.first_name}</span>
-      </header>
+    <><StoreHeader/><div className="account">
       <main>
         <div className="crumb">
           <a href="/">Home</a> / My account / {labels[tab]}
         </div>
-        <h1>My account</h1>
         <div className="panes">
           <div className="accountSidebar">
             <div className="identity box">
@@ -182,7 +161,7 @@ export default function Account({ initialUser = null }) {
             </section>
           </div>
           <section className="personal box">
-            <h2>{tab === 0 ? "Personal information" : labels[tab]}</h2>
+            <h1>{labels[tab]}</h1>
             {tab === 0 && <p>Manage your name and contact details.</p>}
             {tab === 1 ? (
               <Orders />
@@ -278,6 +257,6 @@ export default function Account({ initialUser = null }) {
         <p role="alert">{note}</p>
         <a href="/auth/google">Sign in again with Google</a>
       </dialog>
-    </div>
+    </div></>
   );
 }

@@ -471,7 +471,20 @@
     text-align: center;
     font-size: 11px;
   }
-  body:has(.account, .signin) {
+  body:has(.account, .signin):not(:has(.storeTabs)) {
     padding-bottom: 0;
   }
 }
+
+.account{--ink:#10223a;--blue:#1059da;background:white}
+.account main{max-width:1248px}
+.account .crumb{display:none}
+.account .identity,.account .options{background:#f2f5f8;border:0}
+.account .options button[aria-pressed=true]{background:#e1edfa;color:var(--blue)}
+.account .personal{border:0;padding:0;min-width:0}
+.account .personal h1{font-size:clamp(32px,4vw,48px);letter-spacing:-.04em}
+.account .personal form{grid-template-columns:1fr;max-width:760px;align-content:start}
+.account .personal input:not([type=checkbox]){background:#f2f5f8;border:0;padding:14px;border-radius:12px}
+.account .personal button{height:46px;align-self:start;border-radius:24px}
+@media(min-width:901px){.account .panes{grid-template-columns:minmax(280px,29%) minmax(0,1fr);column-gap:6%}}
+@media(max-width:900px){.account .panes{grid-template-columns:minmax(0,1fr);row-gap:22px}}

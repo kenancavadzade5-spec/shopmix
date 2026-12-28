@@ -1,6 +1,6 @@
 import {pageMetadata} from '../seo.mjs'
 import "../account.css";
-import Image from "next/image";
+import {Feature,StoreHeader,StoreFooter} from '../store-frame'
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 export const metadata=pageMetadata('/login')
@@ -17,66 +17,25 @@ export default async function Login({ searchParams }) {
   )
     redirect(next === "admin" ? "/admin" : next ? "/" + next + "?resume=1" : "/profile");
   return (
-    <div className="signin">
-      <header>
-        <a href="/" className="logo">
-          ShopMix.com
-        </a>
-        <a href="#help">Need help?</a>
-        <a href="/">Back to shop →</a>
-      </header>
-      <div className="split">
-        <section className="promo">
-          <b>SHOP SMARTER WITH SHOPMIX</b>
-          <h1>
-            Your favorite products,
-            <br />
-            all in one place.
-          </h1>
-          <p>
-            Discover great deals, save your favorites and track every order.
-          </p>
-          <Image
-            preload
-            fetchPriority="high"
-            sizes="(max-width: 900px) calc(100vw - 32px), calc(50vw - 88px)"
-            src="/036613ce6d4bc58a.png"
-            width={632}
-            height={335}
-            alt="ShopMix product collection"
-          />
-          <b>Secure payment　　 Fast delivery　　 Easy returns</b>
-        </section>
-        <section className="welcome">
-          <h2>Welcome to ShopMix</h2>
-          <p>Sign in or create your account with Google.</p>
+    <><StoreHeader account="/login"/><main className="storeMain">
+      <Feature image="036613ce6d4bc58a" tag="YOUR SHOPMIX" title="Welcome back.">
+          <p>Sign in to see your saved pieces, delivery addresses and order history.</p>
           {params.error && (
             <div role="alert">
               Sign-in could not be completed. Please try again.
             </div>
           )}
-          <a className="google" href={next ? "/auth/google?next=" + next : "/auth/google"}>
+          <a className="btn google" href={next ? "/auth/google?next=" + next : "/auth/google"}>
             <img src="/google.svg" alt="" /> Continue with Google
           </a>
           <p>
             New here? Your account is created automatically when you continue.
           </p>
-          <div>By continuing, you agree to our</div>
-          <div>
-            <a href="/terms">Terms of Service</a> ・{" "}
-            <a href="/privacy">Privacy Policy</a>
-          </div>
-          <a href="/">← Back to shopping</a>
-        </section>
-      </div>
-      <footer>
-        © ShopMix.com　
-        <div>
-          <a href="/privacy">Privacy Policy</a>　·　
-          <a href="/terms">Terms of Service</a>　·　
-          <a href="#help">Help Center</a>
-        </div>
-      </footer>
+          <small>By continuing, you agree to our <a href="/terms">Terms of Service</a> and <a href="/privacy">Privacy Policy</a>.</small>
+          <a href="#help">Need help?</a>
+      </Feature>
+      <StoreFooter/>
+      <div className="signin">
       <section className="notice" id="help">
         Choose Continue with Google and select your account. If sign-in is
         cancelled, return here to retry.<a href="#">Close</a>
@@ -92,6 +51,6 @@ export default async function Login({ searchParams }) {
         shared devices. Deleting your ShopMix account removes your profile and
         saved contact information.<a href="#">Close</a>
       </section>
-    </div>
+    </div></main></>
   );
 }

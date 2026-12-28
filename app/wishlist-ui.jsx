@@ -1,4 +1,5 @@
 'use client'
+import {Feature} from './store-frame'
 import ProductPrice from './product-price'
 import {useEffect, useState, useRef} from 'react'
 import Image from 'next/image'
@@ -98,9 +99,14 @@ export function Favorites({saved, mode, heart, add, busy}) {
   const list = [...saved]
   if (sort === 'low') list.sort((a,b) => a.currency===b.currency ? a.cents - b.cents : a.currency==='USD'?-1:1)
   if (sort === 'high') list.sort((a,b) => a.currency===b.currency ? b.cents - a.cents : a.currency==='USD'?-1:1)
+  if(!list.length && ['guest','account'].includes(mode)) return <Feature image="7e14fdfbd3937788" tag="SAVED" title="Keep it close.">
+    <p>Your wishlist is empty. Tap the heart on an item to find it here later.</p>
+    <a href="/" className="btn">Find a favorite</a>
+    {mode==='guest'&&<small>Guest favorites are saved on this device only.</small>}
+  </Feature>
   return <section className="favorites">
     <div><a href="/">Home</a> / Wishlist</div>
-    <h1>My wishlist</h1>
+    <h1>Saved pieces</h1>
     <p>Keep your favorites in one place.</p>
     {mode === 'loading' ? <p role="status">Loading wishlist…</p> : mode === 'failed' ? null : <>
       <div className="wishTools">

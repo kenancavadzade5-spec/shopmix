@@ -3,6 +3,7 @@ import {useEffect,useRef,useState} from 'react'
 import Image from 'next/image'
 
 import {resumeCart} from './(purchase)/resume-cart.mjs'
+import {Feature} from './store-frame'
 import ProductPrice from './product-price'
 import {money, guestPrices, isUsdQuote} from './money.mjs'
 const variants = {1:'Black · Wireless headphones',2:'White · EU 42',4:'Face serum · 30 ml'}
@@ -146,9 +147,13 @@ export function ShoppingCart({state}) {
   const [code,setCode]=useState('')
   const label=count+(count===1?' item':' items')
   const signIn='/auth/google?next=cart'
+  if(!busy && !error && !pending && !count && !data.saved?.length) return <Feature image="003e566d8cc48d50" tag="YOUR BAG" title="Room for more.">
+    <p>Your cart is empty. Explore our everyday edit.</p>
+    <a href="/" className="btn">Explore products</a>
+  </Feature>
   return <section className="cartSpace">
     <div><a href="/">Home</a> / <a href="/cart">Shopping cart</a></div>
-    <h1>Shopping cart</h1>
+    <h1>Your bag</h1>
     {error && <div role="alert" className="wishError">{error} <a href="/cart">Refresh cart</a></div>}
     {pending && <button className="mergeCart" disabled={busy} onClick={()=>change({op:'merge'})}>Include items saved on this device</button>}
     {data.saved?.length>0 && <div className="cartBox">
