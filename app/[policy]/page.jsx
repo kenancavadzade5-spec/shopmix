@@ -19,10 +19,10 @@ export default async function PolicyPage({params}) {
   const key=await resolvePolicy(params)
   const {title,summary,sections}=policies[key]
   return <><StoreHeader/><main className={styles.page}>
-    <div className={styles.side}><span className="kicker">ShopMix support</span><h2>Customer <em>care</em></h2><PolicyLinks/></div>
+    <div className={styles.side}><span className="eyebrow">Customer care</span><PolicyLinks/></div>
     <div className={styles.paper}>
       <h1>{title}</h1><p>{summary}</p>
-      {sections.map(([heading,copy])=><section key={heading}><h2>{heading}</h2><p>{copy}</p></section>)}
+      {sections.map(([heading,copy])=><details key={heading} open={heading===sections[0][0]}><summary>{heading}</summary><p>{copy}</p></details>)}
       <section><h2>Contact ShopMix</h2>
         <p>Email <a href="mailto:orders@getshopmix.com">orders@getshopmix.com</a>. For an order question, include your order number. Please keep passwords and payment details private.</p>
       </section>

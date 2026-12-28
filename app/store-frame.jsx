@@ -1,71 +1,92 @@
 'use client'
-
-import {useState,useRef} from 'react'
 import {usePathname} from 'next/navigation'
+import {useRef} from 'react'
 import Image from 'next/image'
-import {Asterisk,ArrowUpRight,ArrowUp,Heart,ShoppingBag,UserRound,Search,House,LayoutGrid,Truck,Menu,X} from 'lucide-react'
-import PolicyLinks from './policy-links'
+import {ArrowRight,ArrowUpRight,ChevronDown,Heart,House,LayoutGrid,Library,LockKeyhole,Mail,MapPin,Package,RotateCcw,Search,ShoppingBag,Truck,UserRound,X} from 'lucide-react'
 
 export function Wordmark(){
-  return <a className="wordmark" href="/" aria-label="ShopMix home">shopmix<Asterisk strokeWidth={3.4} aria-hidden/></a>
+  return <a className="brand" href="/" aria-label="ShopMix home">
+    <span aria-hidden="true"><i/><i/><i/></span>ShopMix
+  </a>
 }
 
-export function StoreHeader({account='/profile',count,saved,search,categories}) {
+export function StoreHeader({account='/profile',count,saved,search,categories}){
   const path=usePathname()
-  const menu=useRef(null)
-  const [active,setActive]=useState(false)
-  const links=<><a href="/#featured">Discover</a>{categories||<a href="/?categories=1">Categories</a>}<a href="/#journal">The journal</a></>
+  const browse=useRef(null)
   return <>
-    <div className="dispatch" id="top"><a href="/shipping"><Truck size={15}/> Free US shipping <span>/</span> Details <ArrowUpRight size={14}/></a></div>
-    <header className="mast">
-      <button className="menuKey" aria-label="Open navigation" onClick={()=>menu.current.showModal()}><Menu/></button>
-      <Wordmark/>
-      <nav>{links}</nav>
-      <div className={'finder'+(active?' expanded':'')}>
-        <Search size={20}/>
-        {search||<form action="/"><input name="q" type="search" aria-label="Search products" placeholder="Search ShopMix"/></form>}
+    <header className="hub" id="top">
+      <div className="hubLine">
+        <Wordmark/>
+        <button className="allKey" onClick={()=>browse.current.showModal()}><LayoutGrid/> Browse <ChevronDown size={15}/></button>
+        <div className="find">
+          {search||<form action="/"><input type="search" aria-label="Search products" placeholder="Search ShopMix" name="q"/><button aria-label="Search"><Search/></button></form>}
+        </div>
+        <div className="actions">
+          <a href={account}><UserRound/><span>{account==='/login'?'Sign in':'Account'}</span></a>
+          <a aria-label="Wishlist" href="/wishlist"><Heart/>{saved>0&&<sup>{saved}</sup>}</a>
+          <a aria-label="Cart" href="/cart"><ShoppingBag/><span>Bag</span>{count>0&&<sup>{count}</sup>}</a>
+        </div>
       </div>
-      <div className="tools">
-        <button className="searchKey" aria-expanded={active} aria-label="Search" onClick={()=>{setActive(!active);if(!active)requestAnimationFrame(()=>document.querySelector('.finder input')?.focus())}}>{active?<X/>:<Search/>}</button>
-        <a className="userLink" href={account} aria-label={account==='/login'?'Sign in':'My account'}><UserRound/></a>
-        <a className="heartLink" href="/wishlist" aria-label="Wishlist"><Heart/>{saved>0&&<sup>{saved}</sup>}</a>
-        <a href="/cart" aria-label="Cart"><ShoppingBag/>{count>0&&<sup>{count}</sup>}</a>
-      </div>
+      <nav className="hubNav">
+        <a href="/" aria-current={path==='/'?'page':undefined}>For you</a>
+        {categories||<a href="/?categories=1">Categories</a>}
+        <a href="/#picks">Editor’s picks</a>
+        <a href="/#journal">Guides</a>
+        <a href="/profile?orders=1"><Package/>Track an order</a>
+        <a href="/shipping"><Truck/>Free US shipping</a>
+      </nav>
     </header>
-    <dialog ref={menu} className="mixDrawer">
-      <button className="roundKey" aria-label="Close navigation" onClick={()=>menu.current.close()}><X/></button>
-      <Wordmark/>
-      <div onClick={()=>menu.current.close()}>{links}<a href="/profile?orders=1">Orders</a><a href="/shipping">Shipping</a><a href="/refund">Returns</a></div>
+    <dialog className="drawer" ref={browse}>
+      <div className="lineTitle"><Wordmark/><button className="round" aria-label="Close menu" onClick={()=>browse.current.close()}><X/></button></div>
+      {[[LayoutGrid,'Explore departments','/?categories=1'],[Library,'Buying guides','/#journal'],[UserRound,'Account',account],[Heart,'Saved items','/wishlist'],[Package,'Orders','/profile?orders=1'],[Truck,'Delivery','/shipping'],[RotateCcw,'Returns','/refund']].map(([Icon,title,url])=>
+        <a className="menuLine" href={url} onClick={()=>browse.current.close()} key={title}><Icon/>{title}<ArrowUpRight size={16}/></a>)}
     </dialog>
-    <div className="dock" role="navigation" aria-label="Mobile">
-      {[[House,'Home','/'],[LayoutGrid,'Explore','/?categories=1'],[Heart,'Saved','/wishlist'],[ShoppingBag,'Bag','/cart'],[UserRound,'Account',account]].map(([Glyph,label,url])=>
-        <a href={url} key={label} aria-current={path===url?'page':undefined}><Glyph/>{label}</a>)}
-    </div>
+    <nav className="pocket" aria-label="Mobile">
+      <a href="/" aria-current={path==='/'?'page':undefined}><House/>Home</a>
+      <button onClick={()=>browse.current.showModal()}><LayoutGrid/>Browse</button>
+      <a href="/cart" aria-current={path==='/cart'?'page':undefined}><ShoppingBag/>Bag {count>0&&'('+count+')'}</a>
+      <a href="/profile?orders=1"><Package/>Orders</a>
+      <a href={account} aria-current={path===account?'page':undefined}><UserRound/>Account</a>
+    </nav>
   </>
 }
 
 export function StoreFooter(){
-  return <footer className="colophon" id="about">
-    <div className="footColumns">
-      <div><Wordmark/><p>Objects for life in motion.</p></div>
-      <div><b>Discover</b><a href="/#featured">Collections</a><a href="/#journal">The journal</a><a href="/wishlist">Saved items</a></div>
-      <div><b>Customer care</b><a href="/profile?orders=1">Track an order</a><a href="/profile">My account</a><a href="mailto:orders@getshopmix.com">Contact us <ArrowUpRight size={15}/></a></div>
-      <a className="toTop" href="#top" aria-label="Back to top"><ArrowUp/></a>
+  return <footer className="finish">
+    <div className="supportRow">
+      {[[Truck,'Delivery','Free shipping in the US','/shipping'],[RotateCcw,'Returns','Read the return policy','/refund'],[Package,'Order history','Review your orders','/profile?orders=1'],[Mail,'Contact us','Email ShopMix','mailto:orders@getshopmix.com']].map(([Icon,h,p,url])=>
+        <a key={h} href={url}><Icon/><span><b>{h}</b><small>{p}</small></span><ArrowUpRight/></a>)}
     </div>
-    <div className="footBase"><span>© ShopMix.com</span><PolicyLinks/></div>
+    <div className="footGrid">
+      <div><Wordmark/><p>Useful finds for home, work and play.</p></div>
+      <div><b>Explore</b><a href="/#departments">Departments</a><a href="/#picks">Editor’s picks</a><a href="/#journal">Guides</a></div>
+      <div><b>Personal</b><a href="/profile">Your account</a><a href="/wishlist">Saved items</a><a href="/cart">Shopping bag</a></div>
+      <div><b>Customer care</b><a href="/shipping">Shipping</a><a href="/refund">Refunds &amp; returns</a><a href="/login?info=1#help">Sign-in help</a></div>
+    </div>
+    <div className="copyright">© ShopMix.com <span><MapPin/> US / USD</span><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="#top">Top ↑</a></div>
   </footer>
 }
 
 export function Feature({image,tag,title,children}){
-  const art=tag==='YOUR SHOPMIX'?'wave':tag==='CHECKOUT'?'ritual':tag==='YOUR BAG'?'pace':null
-  return <section className="cover">
-    <div className="coverArt">
-      <Image src={art?'/editorial/'+art+'.png':'/'+image+'.png'} width={900} height={880} sizes="(max-width:820px) 100vw, 48vw" alt="" preload/>
-      <span>ShopMix　/　US</span>
+  const login=tag==='YOUR SHOPMIX'
+  const paused=['PAYMENT','CHECKOUT'].includes(tag)
+  const Icon=paused?LockKeyhole:tag==='SAVED'?Heart:tag==='YOUR BAG'?ShoppingBag:Search
+  if(login)return <section className="access">
+    <div className="accessWelcome"><Wordmark/><h2>One account.<br/>All your finds.</h2>
+      <div><Heart/> Save your favorites</div><div><Package/> Follow your orders</div><div><MapPin/> Manage your addresses</div>
     </div>
-    <div className="coverCopy">
-      <div className="kicker">{tag}</div>
-      <h1>{title}</h1>{children}
-    </div>
+    <div className="accessForm"><h1>{title}</h1>{children}</div>
   </section>
+  return <div className="stateLayout">
+    <section className="stateBox">
+      <div className="stateMark">{tag.startsWith('404')?<Image src={'/'+image+'.png'} alt="" width={100} height={100}/>:<Icon/>}</div>
+      <span className="eyebrow">{tag}</span><h1>{title}</h1>{children}
+    </section>
+    <section className="nextSteps">
+      <h2>{paused?'Order help':'Explore ShopMix'}</h2>
+      {(paused?[[Package,'My orders','/profile?orders=1'],[Truck,'Shipping information','/shipping'],[Mail,'Contact support','mailto:orders@getshopmix.com']]:
+        [['frame','Creative tech'],['wave','Personal audio'],['ritual','Kitchen essentials']]).map(([Thumb,label,url],k)=>
+        <a key={label} href={url||'/?story='+[6,2,1][k]}>{url?<Thumb/>:<Image src={'/editorial/'+Thumb+'.png'} width={124} height={88} alt=""/>}{label}<ArrowRight/></a>)}
+    </section>
+  </div>
 }

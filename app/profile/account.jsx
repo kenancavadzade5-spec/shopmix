@@ -1,7 +1,7 @@
 "use client";
 import { useState, useEffect, useRef } from "react";
 import {StoreHeader,StoreFooter} from '../store-frame'
-import {UserRound,Package,Heart,MapPin,Bell,Shield,LogOut} from 'lucide-react'
+import {UserRound,Package,Heart,MapPin,Bell,Shield,LogOut,ArrowLeft,ChevronRight,PanelsTopLeft} from 'lucide-react'
 import Orders from "./orders";
 import ProfileStatus from "./status";
 const labels = [
@@ -20,7 +20,7 @@ function icon(name){
 export default function Account({ initialUser = null }) {
   const [user, setUser] = useState(initialUser),
     [isAdmin, setAdmin] = useState(initialUser?.isAdmin === true),
-    [tab, T] = useState(0),
+    [tab, T] = useState(null),
     [note, N] = useState(""),
     [busy, B] = useState(false);
   const modal = useRef(null);
@@ -112,6 +112,17 @@ export default function Account({ initialUser = null }) {
       />
     </label>
   );
+  function navigate(i) {
+    if(i===2)return location.assign('/wishlist')
+    const url=new URL(location.href)
+    if(i===1)url.searchParams.set('orders','1')
+    else url.searchParams.delete('orders')
+    history.replaceState(history.state,'',url)
+    T(i)
+    N('')
+    window.scrollTo(0,0)
+  }
+  const descriptions=['Contact details','Order history and tracking','Items saved for later','Default delivery address','Email preferences','Google sign-in and account controls']
   const logout = (
     <form action="/auth/logout" method="post">
       <button className="danger">{icon("out")} Sign out</button>
@@ -120,46 +131,33 @@ export default function Account({ initialUser = null }) {
   return (
     <><StoreHeader/><div className="account">
       <main>
-        <div className="accountLead"><span className="kicker">Personal space</span><h1>My <em>account</em></h1></div>
-        <div className="panes">
-          <div className="accountSidebar">
-            <div className="identity box">
-              {avatar}
-              <div>
-                <h3>{name}</h3>
-                {user.email}
-                <small>Signed in with Google</small>
-              </div>
-            </div>
-            <section className="options box">
-              <h3>Account options</h3>
-              {labels.map((label, i) => (
-                <button
-                  key={label}
-                  aria-pressed={tab === i}
-                  onClick={() => {
-                    if (i === 2) return location.assign("/wishlist");
-                    const url = new URL(location.href);
-                    if (i === 1) url.searchParams.set("orders", "1");
-                    else url.searchParams.delete("orders");
-                    history.replaceState(history.state, "", url);
-                    T(i);
-                    N("");
-                    window.scrollTo(0, 0);
-                  }}
-                >
-                  {icon(icons[i])}
-                  {label}
-                </button>
-              ))}
-              {isAdmin && (
-                <a className="adminDashboard" href="/admin">
-                  {icon("shield")} Admin Dashboard
-                </a>
-              )}
-              {logout}
+        {tab===null?<div className="accountHub">
+          <div className="member">
+            {avatar}
+            <div><h1>Hi, {user.first_name||name||'there'}</h1><p>{user.email}</p></div>
+            {logout}
+          </div>
+          <h2>Shopping</h2>
+          <div className="destinations">
+            {[1,2,3].map(i=><button key={i} onClick={()=>navigate(i)}>
+              {icon(icons[i])}<span><b>{labels[i]}</b><small>{descriptions[i]}</small></span><ChevronRight/>
+            </button>)}
+          </div>
+          <div className="memberTools">
+            <section><h2>Settings</h2>
+              {[0,4,5].map(i=><button key={i} onClick={()=>navigate(i)}>
+                {icon(icons[i])}<span><b>{labels[i]}</b><small>{descriptions[i]}</small></span><ChevronRight/>
+              </button>)}
+            </section>
+            <section><h2>Support</h2>
+              <a href="/shipping">Delivery information <ChevronRight/></a>
+              <a href="/refund">Refunds &amp; returns <ChevronRight/></a>
+              <a href="mailto:orders@getshopmix.com">Contact the store <ChevronRight/></a>
+              {isAdmin&&<a href="/admin" className="studioLink"><PanelsTopLeft/> Admin Dashboard <ChevronRight/></a>}
             </section>
           </div>
+        </div>:<div className="memberDetail">
+          <button className="backMember" disabled={busy} onClick={()=>navigate(null)}><ArrowLeft/> My account</button>
           <section className="personal box">
             <h2>{labels[tab]}</h2>
             {tab === 0 && <p>Manage your name and contact details.</p>}
@@ -201,7 +199,7 @@ export default function Account({ initialUser = null }) {
             )}
             <div role="status">{note}</div>
           </section>
-          <section className="connected box">
+          {tab===5&&<><section className="connected box">
             <h3>Connected account</h3>
             <div>
               <span className="avatar">G</span>
@@ -225,8 +223,8 @@ export default function Account({ initialUser = null }) {
             >
               Delete account
             </button>
-          </section>
-        </div>
+          </section></>}
+        </div>}
       </main>
       <dialog ref={modal}>
         <h2>Delete account?</h2>

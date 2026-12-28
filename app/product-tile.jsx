@@ -36,7 +36,7 @@ export default function ProductTile({item,heart,add,busy}){
     </dialog>
     <div className="tileActions">
       <strong><ProductPrice item={item}/></strong>
-      {canAdd?<button aria-label={'Add '+item.name+' to cart'} disabled={busy} onClick={()=>add(item)}><Plus size={19}/></button>
+      {canAdd?<button aria-label={'Add '+item.name+' to cart'} disabled={busy} onClick={()=>add(item)}><Plus size={16}/><span>Add</span></button>
         :<small>{item.in_stock===false?'Out of stock':'USD price pending'}</small>}
     </div>
   </article>

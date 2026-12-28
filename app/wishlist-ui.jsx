@@ -97,9 +97,7 @@ export function Favorites({saved, mode, heart, add, busy}) {
     {mode==='guest'&&<small>Guest favorites are saved on this device only.</small>}
   </Feature>
   return <section className="favorites">
-    <div><a href="/">Home</a> / Wishlist</div>
-    <h1>Saved pieces</h1>
-    <p>Keep your favorites in one place.</p>
+    <div className="lineTitle"><h1>My wishlist</h1><a href="/cart">View bag →</a></div>
     {mode === 'loading' ? <p role="status">Loading wishlist…</p> : mode === 'failed' ? null : <>
       <div className="wishTools">
         <span aria-live="polite">{list.length} saved {list.length === 1 ? 'item' : 'items'}</span>
