@@ -2,7 +2,7 @@ import {price} from './money.mjs'
 import {policies} from './policies.mjs'
 
 const brand='ShopMix.com'
-const fallbackImage='/036613ce6d4bc58a.png'
+const fallbackImage='/shopmix-share.png'
 export const origin=new URL(process.env.SITE_URL || (process.env.VERCEL_PROJECT_PRODUCTION_URL
   ? 'https://'+process.env.VERCEL_PROJECT_PRODUCTION_URL
   : process.env.NODE_ENV==='development' ? 'http://localhost:'+(process.env.PORT || '3000') : 'https://getshopmix.com'))
@@ -34,7 +34,7 @@ function metadata(path,title,description,image,alt,index) {
 
 export function pageMetadata(path) {
   const [title,description]=pages[path]
-  return metadata(path,title,description,fallbackImage,'ShopMix product collection',path==='/')
+  return metadata(path,title,description,fallbackImage,'ShopMix.com',path==='/')
 }
 
 export const productPath=p=>'/product/'+encodeURIComponent(p.slug)
@@ -64,7 +64,7 @@ export function productSchema(p) {
     const cents=p.minimum_cents ? p.original_cents : p.cents
     if (Number.isSafeInteger(cents) && cents>=0) product.offers={
       '@type':'Offer',url,priceCurrency:'USD',price:(cents/100).toFixed(2),
-      seller:{'@type':'Organization',name:brand,url:absolute('/')}
+      seller:{logo:absolute('/shopmix.png'),'@type':'Organization',name:brand,url:absolute('/')}
     }
   }
   return product

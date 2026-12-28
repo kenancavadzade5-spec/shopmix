@@ -1,7 +1,9 @@
+import {StoreHeader} from '../store-frame'
+
 export default function ProfileStatus({error = false}) {
   return (
     <div className="account">
-      <header><a href="/" className="logo">ShopMix.com</a></header>
+      <StoreHeader/>
       <main className="profileStatus">
         <h1>My account</h1>
         <section className="box" role={error ? "alert" : "status"}>

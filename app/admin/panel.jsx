@@ -2,6 +2,9 @@
 
 import {useEffect, useRef, useState} from 'react'
 import Image from 'next/image'
+import {Wordmark} from '../store-frame'
+import {LayoutDashboard,Blocks,PackageOpen,TicketPercent,ReceiptText,Users,ArrowUpRight,RefreshCw,Menu,X,ChevronRight,Search,Plus,PackageCheck,Store} from 'lucide-react'
+const glyphs=[LayoutDashboard,Blocks,PackageOpen,TicketPercent,ReceiptText,Users]
 import {currencyOf, money, price, usdCents} from '../money.mjs'
 import {orderNumber, statusColor} from '../profile/order-info.mjs'
 import CJ from './cj-panel'
@@ -38,24 +41,62 @@ function Badge({status}) {
   return <span className={s.badge} data-tone={statusColor(status)}>{status}</span>
 }
 
-function Dashboard({data,go}) {
+function Dashboard({data,go}){
+  const drafts=data.products-data.published
+  const [sample,setSample]=useState([])
+  useEffect(()=>{
+    const controller=new AbortController()
+    api('?section=products&page=0',{signal:controller.signal})
+      .then(rows=>{if(!controller.signal.aborted)setSample(rows.slice(0,5))})
+      .catch(()=>{if(!controller.signal.aborted)setSample(null)})
+    return ()=>controller.abort()
+  },[])
+  const summary=[
+    ['Orders',data.orders,data.pending+' pending',ReceiptText],
+    ['Customers',data.customers,'All profiles',Users]
+  ]
   return <>
-    <div className={s.metrics}>
-      {[
-        ['Products',data.products,data.published+' published'],
-        ['Orders',data.orders,data.pending+' pending confirmation'],
-        ['Customers',data.customers,'Registered profiles']
-      ].map(([title,value,detail])=><button key={title} onClick={()=>go(title)}>
-        <span>{title} ↗</span><strong>{value.toLocaleString('en-US')}</strong><small>{detail}</small>
-      </button>)}
+    <div className={s.console}>
+      <div className={s.inventory}>
+        <div className={s.dial} style={{'--portion':(100*data.published/(data.products||1))+'%'}}><strong>{data.products}</strong>Products</div>
+        <div><small>Catalog overview</small><h2>{drafts} in draft</h2>
+          <p>{data.published} published</p>
+          <button onClick={()=>go('Products')}>Review catalog <ArrowUpRight/></button>
+        </div>
+      </div>
+      <div className={s.stats}>{summary.map(([name,value,detail,Icon])=>
+      <button key={name} onClick={()=>go(name)}>
+        <span><Icon/>{name}<ArrowUpRight/></span><strong>{value.toLocaleString('en-US')}</strong><small>{detail}</small>
+      </button>
+    )}</div>
     </div>
-    <div className={s.bar}><h2>Recent orders</h2><button className={s.light} onClick={()=>go('Orders')}>All orders →</button></div>
-    <OrderList rows={data.recent}/>
+    <div className={s.workspace}>
+      <section className={s.stock}>
+        <div className={s.bar}><h2>Product overview</h2><button className={s.light} onClick={()=>go('Products')}>View all <ChevronRight/></button></div>
+        {sample?.map(item=><button key={item.id} onClick={()=>go('Products',0,item.name)}><Image src={'/'+item.photo} width={110} height={110} alt=""/>
+          <span><b>{item.name}</b><small>{item.category.split(' > ').at(-1)}</small></span>
+          <span className={s.badge} data-tone={item.published?'green':'amber'}>{item.published?'Live':'Draft'}</span>
+          <b>{price(item)}</b></button>)}
+        {!sample?.length&&<p>{sample?(data.products?'Loading products…':'No products yet.'):'Open Products to retry.'}</p>}
+      </section>
+      <div className={s.operations}>
+      <section className={s.activity}>
+        <div className={s.bar}><h2>Recent orders</h2><button className={s.light} onClick={()=>go('Orders')}>All orders <ChevronRight/></button></div>
+        <OrderList rows={data.recent}/>
+      </section>
+      <section className={s.tasks}>
+        <h2>Quick actions</h2>
+        <button onClick={()=>go('Products')}><Blocks/>Manage products<ChevronRight/></button>
+        <button onClick={()=>go('CJ')}><PackageOpen/>Import from CJ<ChevronRight/></button>
+        <button onClick={()=>go('Discounts')}><TicketPercent/>Manage discounts<ChevronRight/></button>
+      </section>
+      </div>
+    </div>
   </>
 }
 
 function OrderList({rows,edit}) {
-  if (!rows.length) return <p className={s.blank}>No orders yet.</p>
+  if (!rows.length) return <div className={s.blank}><PackageCheck/><b>No orders yet</b><p>New orders will appear here.</p></div>
   return rows.map(order=><div className={s.row} key={order.id}>
     <div className={s.info}><b>{orderNumber(order.id)} · {order.recipient}</b>
       <small>{date.format(new Date(order.created_at))}</small></div>
@@ -158,6 +199,9 @@ function Editor({item,op,photos,close,saved}) {
 }
 
 export default function Admin({photos}) {
+  const [query,setQuery]=useState('')
+  const [visibility,setVisibility]=useState('All')
+  const drawer=useRef(null)
   const [section,setSection]=useState('Dashboard')
   const [page,setPage]=useState(0)
   const [revision,setRevision]=useState(0)
@@ -175,7 +219,10 @@ export default function Admin({photos}) {
     return ()=>{controller.abort();window.removeEventListener('pageshow',restore)}
   },[section,page,revision])
 
-  function go(next,number=0) {
+  function go(next,number=0,search='') {
+    drawer.current?.close()
+    setQuery(search)
+    setVisibility('All')
     setError('')
     setNotice('')
     setData(null)
@@ -188,34 +235,67 @@ export default function Admin({photos}) {
     go(section,op==='create'?0:op==='delete' && data.length===1?Math.max(0,page-1):page)
     setNotice({create:'Product added.',update:'Product updated.',delete:'Product deleted.',status:'Order status updated.'}[op])
   }
-  const rows=Array.isArray(data)?data.slice(0,20):[]
+  const searchable=['Products','Orders','Customers'].includes(section)
+  const needle=query.trim().toLowerCase()
+  const rows=Array.isArray(data)?data.slice(0,20).filter(item=>{
+    if(!searchable)return true
+    if(section==='Products'&&visibility!=='All'&&item.published!==(visibility==='Live'))return false
+    return !needle||[item.name,item.category,item.email,item.first_name,item.last_name,item.recipient,item.id,item.phone,section==='Orders'?orderNumber(item.id):''].join(' ').toLowerCase().includes(needle)
+  }):[]
+  const navigation=<div className={s.sideNav}>
+    <Wordmark/>
+    <small>Store management</small>
+    {sections.map((name,i)=>{
+      const Glyph=glyphs[i]
+      return <button key={name} aria-pressed={section===name} onClick={()=>go(name)}>
+        <Glyph/>{name==='CJ'?'CJ import':name}
+      </button>
+    })}
+    <a href="/profile"><Users/>My account</a>
+    <a href="/"><Store/>View store<ArrowUpRight/></a>
+  </div>
   return <div className={s.admin}>
-    <div className={s.top}><div><a href="/">ShopMix.com</a><span>Admin</span><a href="/">View store ↗</a></div></div>
+    <div className={s.sidebar}>{navigation}</div>
+    <dialog className={s.mobileNav} ref={drawer}>
+      <button aria-label="Close menu" className={s.closeNav} onClick={()=>drawer.current.close()}><X/></button>
+      {navigation}
+    </dialog>
     <main className={s.layout}>
-      <div className={s.menu} aria-label="Admin sections" role="group">
-        {sections.map(name=><button key={name} aria-pressed={section===name} onClick={()=>go(name)}>{name==='CJ'?'CJdropshipping':name}</button>)}
+      <div className={s.adminHead}>
+        <button aria-label="Open admin menu" onClick={()=>drawer.current.showModal()}><Menu/></button>
+        <span>Workspace</span><ChevronRight/>{section==='CJ'?'CJ import':section}
+        <a href="/">View store <ArrowUpRight/></a>
       </div>
-      <div className={s.content}>
+      <div className={s.content} key={section}>
         <div className={s.bar}>
-          <h1>{section==='CJ'?'CJdropshipping':section}</h1>
+          <h1>{section==='CJ'?'CJ import':section}</h1>
           <div className={s.actions}>
-            <button className={s.light} onClick={()=>go(section,page)}>Refresh</button>
-            {section==='Products' && <button onClick={()=>setEditor({op:'create',item:{}})}>+ Add product</button>}
+            <button className={s.light} onClick={()=>go(section,page)}><RefreshCw size={15}/> Refresh</button>
+            {section==='Products' && <button onClick={()=>setEditor({op:'create',item:{}})}><Plus/> Add product</button>}
           </div>
         </div>
         {notice && <p role="status">{notice}</p>}
         {error ? <p role="alert">{error}</p> : !data ? <p role="status">Loading {section.toLowerCase()}…</p> : <>
+          {searchable&&<div className={s.filter}>
+            <label><Search/><input type="search" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search this page" aria-label="Search this page"/></label>
+            {section==='Products'&&<select aria-label="Visibility" value={visibility} onChange={e=>setVisibility(e.target.value)}>
+              <option>All</option><option>Live</option><option>Draft</option>
+            </select>}
+            <span>{rows.length} shown</span>
+          </div>}
           {section==='Dashboard' && <Dashboard data={data} go={go}/>}
           {section==='Orders' && <OrderList rows={rows} edit={item=>setEditor({op:'status',item})}/>}
           {section==='Discounts' && <Discounts rows={rows} api={api} refresh={first=>go('Discounts',first?0:page)}/>}
           {section==='CJ' && <CJ rows={rows} api={api} refresh={()=>go('CJ',page)}/>}
-          {section==='Products' && rows.map(item=><div className={s.row} key={item.id}>
+          {section==='Products'&&rows.length>0&&<div className={s.columns}><span>Product</span><span>Status</span><span>Price</span><span>Actions</span></div>}
+          {section==='Products' && rows.map(item=><div className={s.productRow} key={item.id}>
             <Image src={'/'+item.photo} width={112} sizes="56px" height={112} alt=""/>
-            <div className={s.info}><b>{item.name}</b><small>{item.category} · {item.published?'Published':'Draft'}</small>
+            <div className={s.info}><b>{item.name}</b><small>{item.category}</small>
               {item.description && <details><summary>Description &amp; SEO</summary>
                 <p>{item.description}</p><b>{item.seo_title}</b><p>{item.seo_description}</p>
               </details>}
             </div>
+            <span className={s.badge} data-tone={item.published?'green':'amber'}>{item.published?'Live':'Draft'}</span>
             <b>{price(item)}</b>
             <div className={s.actions}>
               <button className={s.light} onClick={()=>item.photo.startsWith('cj-image/') ? go('CJ') : setEditor({op:'update',item})}>{item.photo.startsWith('cj-image/')?'Manage in CJ':'Edit'}</button>
@@ -227,7 +307,7 @@ export default function Admin({photos}) {
               <small>{item.email}</small></div>
             <span>{item.phone}</span><span className={s.badge}>{item.orders} {item.orders===1?'order':'orders'}</span>
           </div>)}
-          {['Customers','Products'].includes(section) && !rows.length && <p className={s.blank}>No {section.toLowerCase()} yet.</p>}
+          {['Customers','Products'].includes(section) && !rows.length && <p className={s.blank}>{query||visibility!=='All'?'No matches on this page.':'No '+section.toLowerCase()+' yet.'}</p>}
           {Array.isArray(data) && (page>0 || data.length>20) && <div className={s.bar}>
             <button disabled={!page} onClick={()=>go(section,page-1)}>Previous</button>
             Page {page+1}

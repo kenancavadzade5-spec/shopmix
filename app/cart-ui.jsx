@@ -3,6 +3,7 @@ import {useEffect,useRef,useState} from 'react'
 import Image from 'next/image'
 
 import {resumeCart} from './(purchase)/resume-cart.mjs'
+import {Feature} from './store-frame'
 import ProductPrice from './product-price'
 import {money, guestPrices, isUsdQuote} from './money.mjs'
 const variants = {1:'Black · Wireless headphones',2:'White · EU 42',4:'Face serum · 30 ml'}
@@ -126,18 +127,19 @@ function Line({item:x,change,busy}) {
   const href='/product/'+x.slug
   const set=qty=>change({op:'set',id:x.id,qty})
   return <div className="cartLine">
-    <a href={href}><Image width={224} sizes="(max-width: 700px) 96px, 112px" height={224} src={'/'+x.photo} alt={x.name}/></a>
+    <a href={href}><Image width={224} sizes="90px" height={224} src={'/'+x.photo} alt={x.name}/></a>
     <div className="cartInfo">
       <a href={href}>{x.name}</a><span>{variants[x.id]||x.category}</span>
-      <strong><ProductPrice item={x}/></strong>
+      <span><ProductPrice item={x}/> each</span>
     </div>
+    <b>{money(x.cents*x.qty,x.currency)}</b>
+    <div className="lineControls">
     <div className="cartQty">
       <button disabled={busy||x.qty<=1} aria-label={'Decrease '+x.name} onClick={()=>set(x.qty-1)}>−</button>
       {x.qty}
       <button disabled={busy||x.qty>=99} aria-label={'Increase '+x.name} onClick={()=>set(x.qty+1)}>+</button>
     </div>
-    <b>{money(x.cents*x.qty,x.currency)}</b>
-    <button className="cartRemove" disabled={busy} onClick={()=>set(0)}>Remove</button>
+    <button className="cartRemove" disabled={busy} onClick={()=>set(0)}>Remove</button></div>
   </div>
 }
 
@@ -146,9 +148,12 @@ export function ShoppingCart({state}) {
   const [code,setCode]=useState('')
   const label=count+(count===1?' item':' items')
   const signIn='/auth/google?next=cart'
+  if(!busy && !error && !pending && !count && !data.saved?.length) return <Feature image="003e566d8cc48d50" tag="YOUR BAG" title="Room for more.">
+    <p>Your cart is empty. Explore our everyday edit.</p>
+    <a href="/" className="btn">Explore products</a>
+  </Feature>
   return <section className="cartSpace">
-    <div><a href="/">Home</a> / <a href="/cart">Shopping cart</a></div>
-    <h1>Shopping cart</h1>
+    <div className="lineTitle"><h1>Shopping bag</h1><a href="/wishlist">View saved items →</a></div>
     {error && <div role="alert" className="wishError">{error} <a href="/cart">Refresh cart</a></div>}
     {pending && <button className="mergeCart" disabled={busy} onClick={()=>change({op:'merge'})}>Include items saved on this device</button>}
     {data.saved?.length>0 && <div className="cartBox">
@@ -163,12 +168,12 @@ export function ShoppingCart({state}) {
       <span aria-live="polite">{label} in your cart</span>
       <div className="cartLayout">
         <div className="cartBox">
-          <h2>Your items</h2>
-          <div className="cartHead"><span>Product</span><span>Quantity</span><span>Total</span></div>
+          <h2>Items in your bag</h2>
           {data.items.map(x=><Line item={x} key={x.id} {...{change,busy}}/>)}
         </div>
         <div className="cartBox cartSummary">
           <h2>Order summary</h2>
+          <details open={Boolean(data.code)}><summary>Have a promo code?</summary>
           <form onSubmit={e=>{e.preventDefault()
             if (guest) {
               sessionStorage.cartPromo=code.trim()
@@ -178,7 +183,7 @@ export function ShoppingCart({state}) {
             <div><input id="promo" value={code} placeholder="Enter code" maxLength={32} onChange={e=>setCode(e.target.value)}/>
             <button disabled={busy||!code.trim()}>Apply</button></div>
             {guest && <p>Sign in to apply a promo code.</p>}
-          </form>
+          </form></details>
           {data.code && <div>{data.code} <button className="plain" onClick={()=>{setCode('');change({op:'quote',code:''})}}>Remove code</button></div>}
           <div>Subtotal ({label}) <b>{money(data.subtotal,data.currency)}</b></div>
           <div>Shipping <b>{data.delivery===0 ? "Free" : money(data.delivery,data.currency)}</b></div>

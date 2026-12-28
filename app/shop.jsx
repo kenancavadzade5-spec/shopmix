@@ -3,43 +3,61 @@ import {useState,useEffect,useRef} from 'react'
 import {Favorites,useWishlist} from './wishlist-ui'
 import {ShoppingCart,useCart} from './cart-ui'
 import Image from 'next/image'
-import PolicyLinks from './policy-links'
-const images=["036613ce6d4bc58a.png","7e6e989d3caf3475.png","003e566d8cc48d50.png","28746e973bc2ef3f.png","7e14fdfbd3937788.png","7a697fe64a1201c4.png","7f08ab235f82cd9c.png"]
+import {StoreHeader,StoreFooter} from './store-frame'
+import {Campaign,PreviewDepartments,StoryDialog} from './campaign'
+import ProductTile,{itemLabel} from './product-tile'
+import {ArrowUpRight,ArrowRight,Minus,Plus,X,Search,SlidersHorizontal,LayoutGrid,List,Truck,RotateCcw,ZoomIn} from 'lucide-react'
 import ProductPrice from './product-price'
 const imageSizes={
- hero:'(max-width: 820px) calc(100vw - 64px), (max-width: 1440px) calc(50vw - 60px), 648px',
- product:'(max-width: 820px) calc(100vw - 32px), (max-width: 1440px) calc(50vw - 55px), 656px',
- card:'(max-width: 820px) calc(50vw - 41px), (max-width: 1120px) 29vw, (max-width: 1440px) 17vw, 230px',
- related:'(max-width: 820px) calc(50vw - 41px), (max-width: 1440px) 22vw, 298px',
- category:'(max-width: 820px) 64px, 100px',
- deal:'(max-width: 820px) 31vw, (max-width: 1440px) 15vw, 206px',
+ product:'(max-width: 820px) 90vw, 52vw',
+ category:'(max-width: 820px) 42vw, 24vw',
  thumb:'64px'
 }
 function photo(file,alt='',slot='thumb'){
- const main=slot==='hero'||slot==='product'
+ const main=slot==='product'
  return <Image src={'/'+file} alt={alt} width={680} height={480} sizes={imageSizes[slot]}
    preload={main} fetchPriority={main?'high':'auto'} loading={main?undefined:'lazy'}/>
 }
 export default function Shop({items,p,wishlist=false,cartPage=false}){
+ const [focus,setFocus]=useState(0)
+ const label=p&&itemLabel(p)
+ const moreItems=p?items.filter(x=>x.id!==p.id).sort((a,b)=>Number(b.category===p.category)-Number(a.category===p.category)):[]
  const [qty,Q]=useState(1),[query,S]=useState(''),[open,O]=useState(false),[panel,P]=useState(''),[filter,F]=useState('')
  const dialog=useRef(null)
+ const [story,read]=useState(null)
+ const [limit,more]=useState(8)
+ function openStory(i){dialog.current.close();read(i)}
+ const [listMode,setListMode]=useState(false)
+ const [department,setDepartment]=useState('')
+ const [order,setOrder]=useState('all')
  const {ids,mode,heart,error}=useWishlist()
  function show(title){P(title);O(false);dialog.current.showModal()}
- function search(s){S(s);F(s||'All products');show('Search results')}
+ function search(s){setDepartment('');setOrder('all');S(s);F(s||'All products');show('Search results')}
  const matches=s=>items.filter(x=>(x.name+' '+x.category).toLowerCase().includes(s.toLowerCase().trim())||s==='All products')
- const results=panel==='Search results'?matches(filter):[]
+ const results=panel==='Search results'?matches(filter).filter(x=>!department||department===x.category):[]
+ if(order==='price')results.sort((a,b)=>a.currency===b.currency?a.cents-b.cents:a.currency==='USD'?-1:1)
+ if(order==='latest')results.sort((a,b)=>b.id-a.id)
  const saved=ids.map(id=>items.find(x=>x.id===id)).filter(Boolean)
  const basket=useCart(items,cartPage)
  const {count,add,busy}=basket
- function cards(title,list,id){return list.length>0 && <section id={id}><h2>{title}</h2><div className="grid">{list.map(x=><article key={x.id}>{heart(x)}<a href={'/product/'+encodeURIComponent(x.slug)}>{photo(x.photo,x.name,id==='related'?'related':'card')}{x.name}</a><small>{x.category}</small><strong><ProductPrice item={x}/></strong><button disabled={busy||x.currency!=='USD'} onClick={()=>add(x)}>{x.currency==='USD'?'Add to cart':'USD price pending'}</button></article>)}</div></section>}
+ function cards(title,list,id){
+   return list.length>0&&<section id={id}>
+     <div className="lineTitle"><h2>{title}</h2>{id==='featured'&&<button onClick={()=>search('')}>View all <ArrowUpRight size={16}/></button>}</div>
+     <div className="tiles">{list.map(x=><ProductTile key={x.id} item={x} {...{heart,add,busy}}/>)}</div>
+   </section>
+ }
  const cats=[...new Set(items.map(x=>x.category))]
- const categories=<div className="catalogCategories">{cats.map(c=><button key={c} onClick={()=>search(c)}>{c}</button>)}</div>
+ const categories=cats.length?<div className="departments">{cats.map(c=>
+   <button key={c} onClick={()=>{search("");setDepartment(c)}}>{photo(items.find(x=>x.category===c).photo,'','category')}<span>{c}<ArrowUpRight size={18}/></span></button>
+ )}</div>:<PreviewDepartments onRead={openStory}/>
  const [sessionFallback,setSessionFallback]=useState(false)
  const signedIn=mode==='account'||(mode==='failed'&&sessionFallback)
  useEffect(()=>{
  const params=new URLSearchParams(location.search)
  if(params.get('open')==='Wishlist')location.replace('/wishlist')
  else if(params.get('open')==='Cart')location.replace('/cart')
+ else if(/^[0-6]$/.test(params.get('story')||''))read(Number(params.get('story')))
+ else if(params.has('categories'))show('Categories')
  else if(params.get('q'))search(params.get('q').slice(0,100))
  },[])
  useEffect(()=>{
@@ -49,41 +67,95 @@ export default function Shop({items,p,wishlist=false,cartPage=false}){
      .then(r=>r.json()).then(data=>setSessionFallback(!!data.signedIn)).catch(()=>{})
    return ()=>controller.abort()
  },[mode])
- const account=<button onClick={()=>location.assign(signedIn?'/profile':'/login')}>{signedIn?'My account':'Sign in'}</button>
- const wish=<a href="/wishlist" className="wishLink" aria-label="Wishlist">♥ <span>Wishlist ({saved.length})</span></a>
- const cartButton=<button onClick={()=>location.assign('/cart')}>Cart ({count})</button>
- return <><aside>ShopMix.com　•　Free US shipping</aside><main>
- <header className={wishlist||cartPage?'wishHeader':''}><a className="logo" href="/">ShopMix.com</a>
- <form onSubmit={e=>{e.preventDefault();search(query)}} onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))O(false)}} onKeyDown={e=>{if(e.key==='Escape')O(false)}}>
- <input aria-label="Search products" type="search" placeholder="Search products, categories or brands..." value={query} onFocus={()=>O(true)} onChange={e=>{S(e.target.value);O(true)}}/>
- {open&&<div className="results"><b>Matching products</b>{matches(query).slice(0,3).map(x=><a key={x.id} href={'/product/'+encodeURIComponent(x.slug)}>{photo(x.photo)}{x.name} · <ProductPrice item={x}/></a>)}<button>View all search results →</button></div>}</form>
- {wishlist||cartPage?<>{wish}{cartButton}{account}</>:<>{account}{wish}{cartButton}</>}</header>
- <nav><a href="/">Home</a>{items.length>0&&<><button onClick={()=>show('Categories')}>All categories</button><a href="/#featured">Featured</a></>}<a href="/shipping">Shipping</a><a href="/refund">Refunds &amp; returns</a></nav>
+ const searchForm=<form onSubmit={e=>{e.preventDefault();search(query)}} onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))O(false)}} onKeyDown={e=>{if(e.key==='Escape')O(false)}}>
+ <input aria-label="Search products" type="search" placeholder="Search products and departments" value={query} onFocus={()=>O(true)} onChange={e=>{S(e.target.value);O(true)}}/>
+ <button aria-label="Search"><Search/></button>
+ {open&&<div className="results"><b>{items.length?'Matching products':'Collection preview'}</b>{matches(query).slice(0,3).map(x=><a key={x.id} href={'/product/'+encodeURIComponent(x.slug)}>{photo(x.photo)}{x.name} · <ProductPrice item={x}/></a>)}{items.length?<button>View all search results →</button>:<button type="button" onClick={()=>show('Categories')}>Explore departments →</button>}</div>}</form>
+ return <>
+ <StoreHeader account={signedIn?'/profile':'/login'} search={searchForm} count={count} saved={saved.length}
+   categories={<button onClick={()=>show('Categories')}>Categories</button>}/>
+ <main className={'storeMain'+(!cartPage&&!wishlist&&!p?' front':'')}>
  {error&&<div className="wishError" role="alert">{error} <button onClick={()=>location.reload()}>Retry</button></div>}
  {!cartPage&&basket.error&&<div role="alert" className="wishError">{basket.error} <a href="/cart">View cart</a></div>}
- {cartPage?<ShoppingCart state={basket}/>:wishlist?<Favorites saved={saved} mode={mode} heart={heart} add={add} busy={busy}/>:p?<><div><a href="/">Home</a> / {p.category} / {p.name}</div>
- <div className="overview"><div className="gallery">{photo(p.photo,p.name,'product')}<div>{photo(p.photo)} Product image · 1 of 1</div></div>
- <section><b>{p.category}</b><h1>{p.name}</h1>
- <h2><ProductPrice item={p}/></h2>
- <div><button onClick={()=>Q(Math.max(1,qty-1))}>−</button>　{qty}　<button onClick={()=>Q(Math.min(99,qty+1))}>+</button> {heart(p,true)}</div>
- <button disabled={busy||p.currency!=='USD'} onClick={()=>add(p,qty)}>{p.currency==='USD'?'Add to cart':'USD price pending'}</button><p>Checkout is paused.</p></section></div>
- <div className="spec"><section><h2>Product description</h2>{p.description || p.name+' · '+p.category}</section><section><h2>Delivery &amp; returns</h2><a href="/shipping">US shipping</a> · <a href="/refund">Refunds &amp; returns</a></section></div>
- {cards('You may also like',items.filter(x=>x.id!==p.id).slice(0,4),'related')}</>:!items.length?<section className="emptyCatalog">
-   <p>SHOPMIX · US STORE</p><h1>Our next collection is on the way.</h1>
-   <p>We’re checking stock and delivery options before opening the collection. Check back soon or review an existing order.</p>
-   <a className="btn" href="/profile?orders=1">My orders →</a> <a href="/shipping">Shipping information</a>
- </section>:<>
- <div className="hero"><div><h1>Browse our<br/><b>collection</b></h1><p>Free US shipping</p><a className="btn" href="#featured">Shop now →</a></div>{photo(images[0],'ShopMix collection','hero')}</div>
- <section><h2>Categories</h2>{categories}</section>
- {cards('Featured products',items.slice(0,5),'featured')}
- {cards('More products',items.slice(5),'best')}
- <div className="trust">{['Order tracking','Free US shipping','Saved favorites','Order history'].map(t=><b key={t}>{t}</b>)}</div>
+ {cartPage?<ShoppingCart state={basket}/>:wishlist?<Favorites saved={saved} mode={mode} heart={heart} add={add} busy={busy}/>:p?<><div className="trail"><a href="/">Home</a> / {label.category}</div>
+ <div className="overview">
+ <div className="gallery" data-detail={focus>0} style={{"--focus":["center","center 20%","center","center 80%"][focus]}}><button aria-label="Enlarge product image" onClick={()=>show('Image')}>{photo(p.photo,p.name,'product')}<ZoomIn/></button>
+   <div className="lens">{['Full view','Top','Center','Base'].map((mode,i)=><button key={mode} aria-pressed={focus===i} onClick={()=>setFocus(i)}>{mode}</button>)}</div>
+ </div>
+ <section className="productCopy">
+   <div className="lineTitle"><span className="eyebrow">{label.category}</span>{heart(p)}</div>
+   <h1>{label.headline}</h1>
+   {label.subtitle&&<p className="specLine">{label.subtitle}</p>}
+   {label.option&&<div className="optionLine">Selected option <b>{label.option}</b></div>}
+   <div className="priceLine"><h2><ProductPrice item={p}/></h2>{typeof p.in_stock==='boolean'&&<small>{p.in_stock?'In stock':'Out of stock'}</small>}</div>
+   <div className="buyPanel">
+     <div className="lineTitle">Quantity
+       <div className="stepper">
+         <button aria-label="Decrease quantity" onClick={()=>Q(Math.max(1,qty-1))}><Minus/></button>
+         {qty}
+         <button aria-label="Increase quantity" onClick={()=>Q(Math.min(99,qty+1))}><Plus/></button>
+       </div>
+     </div>
+     <button className="addBag" disabled={busy||p.currency!=='USD'||p.in_stock===false} onClick={()=>add(p,qty)}>
+       {p.in_stock===false?'Out of stock':p.currency==='USD'?'Add to bag':'USD price pending'}<ArrowRight/>
+     </button>
+     <small>Checkout is paused. You can still save items.</small>
+   </div>
+   <div className="productHelp"><a href="/shipping"><Truck/> US delivery</a><a href="/refund"><RotateCcw/> Returns</a></div>
+   <details open><summary>Features</summary>
+     <dl className="specs">{[['Category',label.category],['Option',label.option],['Details',label.subtitle||label.headline]].map(([key,value])=>value&&<div key={key}><dt>{key}</dt><dd>{value}</dd></div>)}</dl>
+   </details>
+   <details open><summary>Shipping &amp; delivery</summary>
+     <p>Orders are paused while we verify US delivery routes. Standard shipping is included for eligible USD items. Timing depends on the warehouse, carrier and ZIP code.</p>
+     <a href="/shipping">Delivery policy →</a>
+   </details>
+   {p.description&&<details open><summary>About this item</summary><p>{p.description}</p></details>}
+   {moreItems.length>0&&<div className="also"><b>Discover more</b>{moreItems.slice(0,3).map(item=><a key={item.id} href={'/product/'+encodeURIComponent(item.slug)} title={item.name}>{photo(item.photo,item.name,'thumb')}</a>)}</div>}
+ </section></div>
+ {cards('You may also like',moreItems.slice(0,4),'related')}</>:<>
+   <Campaign items={items} onRead={openStory}/>
+   <section id="departments">
+     <div className="lineTitle"><h2>Browse departments</h2>
+       <button onClick={()=>show('Categories')}>View all <ArrowUpRight size={16}/></button>
+     </div>
+     {categories}
+   </section>
+   {items.length?<>
+     {cards('The selection',items.slice(0,limit),'featured')}
+     {items.length>limit&&<button className="moreItems" onClick={()=>more(n=>n+8)}>Show more</button>}
+   </>:null}
+   {!items.length&&<section className="opening" id="featured">
+     <div><h2>Our store is in preview</h2><p>New orders are paused. You can still review your order history.</p></div>
+     <a href="/profile?orders=1">My orders <ArrowRight/></a>
+   </section>}
  </>}
- <footer id="about"><div><a className="logo" href="/">ShopMix.com</a><p>© ShopMix.com</p></div><div><b>Store policies</b><PolicyLinks /></div><div><a href="/profile?orders=1">My orders</a><p>No payments accepted</p></div></footer>
- <div className="mobile"><a href="/">Home</a><button onClick={()=>show('Categories')}>Categories</button>{wishlist?wish:cartButton}{account}</div>
- </main><dialog ref={dialog} onClose={()=>P('')}><button style={{float:'right'}} onClick={()=>dialog.current.close()} aria-label="Close">×</button><h2>{panel}</h2>
- {!panel?null:panel==='Categories'?(cats.length?categories:<p>Our next collection is on the way.</p>):<>
- {results.map(x=><div className="row" key={x.id}>{photo(x.photo)}<a href={'/product/'+encodeURIComponent(x.slug)}>{x.name}<br/><ProductPrice item={x}/></a>{heart(x)}</div>)}
- {!results.length&&'No products found.'}</>}
+ </main>
+ <StoreFooter/>
+ {story!==null&&<StoryDialog story={story} close={()=>read(null)}/>}
+ <dialog className="storeDialog" ref={dialog} onClose={()=>P('')}>
+   <div className="lineTitle"><h2>{panel}</h2><button className="round" onClick={()=>dialog.current.close()} aria-label="Close"><X/></button></div>
+   {panel==='Image'&&p&&<Image src={'/'+p.photo} alt={p.name} width={1200} height={1200}/>}
+   {panel==='Categories'&&categories}
+   {panel==='Search results'&&<>
+     <form className="searchAgain" onSubmit={e=>{e.preventDefault();search(query)}}>
+       <input aria-label="Search again" type="search" value={query} onChange={e=>S(e.target.value)}/>
+       <button><Search/>Search</button>
+     </form>
+     {items.length>0&&<div className="filterBar">
+       <SlidersHorizontal/>
+       <select aria-label="Filter department" value={department} onChange={e=>setDepartment(e.target.value)}>
+         <option value="">All departments</option>{cats.map(c=><option key={c}>{c}</option>)}
+       </select>
+       <select aria-label="Sort products" value={order} onChange={e=>setOrder(e.target.value)}>
+         <option value="all">Recommended</option><option value="latest">Latest</option><option value="price">Lowest price</option>
+       </select>
+       <button className="round" aria-label="Toggle list view" aria-pressed={listMode} onClick={()=>setListMode(v=>!v)}>{listMode?<LayoutGrid/>:<List/>}</button>
+     </div>}
+     {results.length?<div className={listMode?'asList':''}>{cards((department||filter)+' ('+results.length+')',results,'matches')}</div>:
+       <section className="noResults"><h3>{items.length?'No products found':'Our store is in preview'}</h3>
+         <p>{items.length?'Try a different keyword or department.':'Browse departments while the collection is being prepared.'}</p>
+         {categories}
+       </section>}
+   </>}
  </dialog></>
 }
