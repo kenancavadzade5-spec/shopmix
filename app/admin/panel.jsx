@@ -43,30 +43,54 @@ function Badge({status}) {
 
 function Dashboard({data,go}){
   const drafts=data.products-data.published
+  const [sample,setSample]=useState([])
+  useEffect(()=>{
+    const controller=new AbortController()
+    api('?section=products&page=0',{signal:controller.signal})
+      .then(rows=>{if(!controller.signal.aborted)setSample(rows.slice(0,5))})
+      .catch(()=>{if(!controller.signal.aborted)setSample(null)})
+    return ()=>controller.abort()
+  },[])
   const summary=[
-    ['Products',data.products,data.published+' live',Blocks],
     ['Orders',data.orders,data.pending+' pending',ReceiptText],
     ['Customers',data.customers,'All profiles',Users]
   ]
   return <>
-    <div className={s.stats}>{summary.map(([name,value,detail,Icon])=>
+    <div className={s.console}>
+      <div className={s.inventory}>
+        <div className={s.dial} style={{'--portion':(100*data.published/(data.products||1))+'%'}}><strong>{data.products}</strong>Products</div>
+        <div><small>Catalog overview</small><h2>{drafts} in draft</h2>
+          <p>{data.published} published</p>
+          <button onClick={()=>go('Products')}>Review catalog <ArrowUpRight/></button>
+        </div>
+      </div>
+      <div className={s.stats}>{summary.map(([name,value,detail,Icon])=>
       <button key={name} onClick={()=>go(name)}>
         <span><Icon/>{name}<ArrowUpRight/></span><strong>{value.toLocaleString('en-US')}</strong><small>{detail}</small>
       </button>
     )}</div>
+    </div>
     <div className={s.workspace}>
+      <section className={s.stock}>
+        <div className={s.bar}><h2>Product overview</h2><button className={s.light} onClick={()=>go('Products')}>View all <ChevronRight/></button></div>
+        {sample?.map(item=><button key={item.id} onClick={()=>go('Products',0,item.name)}><Image src={'/'+item.photo} width={110} height={110} alt=""/>
+          <span><b>{item.name}</b><small>{item.category.split(' > ').at(-1)}</small></span>
+          <span className={s.badge} data-tone={item.published?'green':'amber'}>{item.published?'Live':'Draft'}</span>
+          <b>{price(item)}</b></button>)}
+        {!sample?.length&&<p>{sample?(data.products?'Loading products…':'No products yet.'):'Open Products to retry.'}</p>}
+      </section>
+      <div className={s.operations}>
       <section className={s.activity}>
         <div className={s.bar}><h2>Recent orders</h2><button className={s.light} onClick={()=>go('Orders')}>All orders <ChevronRight/></button></div>
         <OrderList rows={data.recent}/>
       </section>
       <section className={s.tasks}>
-        <h2>Catalog</h2>
-        <div><span>Published</span><b>{data.published} of {data.products}</b></div>
-        <progress aria-label="Published products" max={data.products||1} value={data.published}/>
-        <button onClick={()=>go('Products')}><Blocks/>{drafts} in draft<ChevronRight/></button>
+        <h2>Quick actions</h2>
+        <button onClick={()=>go('Products')}><Blocks/>Manage products<ChevronRight/></button>
         <button onClick={()=>go('CJ')}><PackageOpen/>Import from CJ<ChevronRight/></button>
         <button onClick={()=>go('Discounts')}><TicketPercent/>Manage discounts<ChevronRight/></button>
       </section>
+      </div>
     </div>
   </>
 }
@@ -195,9 +219,9 @@ export default function Admin({photos}) {
     return ()=>{controller.abort();window.removeEventListener('pageshow',restore)}
   },[section,page,revision])
 
-  function go(next,number=0) {
+  function go(next,number=0,search='') {
     drawer.current?.close()
-    setQuery('')
+    setQuery(search)
     setVisibility('All')
     setError('')
     setNotice('')
@@ -283,7 +307,7 @@ export default function Admin({photos}) {
               <small>{item.email}</small></div>
             <span>{item.phone}</span><span className={s.badge}>{item.orders} {item.orders===1?'order':'orders'}</span>
           </div>)}
-          {['Customers','Products'].includes(section) && !rows.length && <p className={s.blank}>No {section.toLowerCase()} yet.</p>}
+          {['Customers','Products'].includes(section) && !rows.length && <p className={s.blank}>{query||visibility!=='All'?'No matches on this page.':'No '+section.toLowerCase()+' yet.'}</p>}
           {Array.isArray(data) && (page>0 || data.length>20) && <div className={s.bar}>
             <button disabled={!page} onClick={()=>go(section,page-1)}>Previous</button>
             Page {page+1}

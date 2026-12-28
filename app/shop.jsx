@@ -5,7 +5,7 @@ import {ShoppingCart,useCart} from './cart-ui'
 import Image from 'next/image'
 import {StoreHeader,StoreFooter} from './store-frame'
 import {Campaign,PreviewDepartments,Journal,StoryDialog} from './campaign'
-import ProductTile from './product-tile'
+import ProductTile,{itemLabel} from './product-tile'
 import {ArrowUpRight,ArrowRight,Minus,Plus,X,Search,SlidersHorizontal,LayoutGrid,List,Truck,RotateCcw,ZoomIn} from 'lucide-react'
 import ProductPrice from './product-price'
 const imageSizes={
@@ -19,6 +19,9 @@ function photo(file,alt='',slot='thumb'){
    preload={main} fetchPriority={main?'high':'auto'} loading={main?undefined:'lazy'}/>
 }
 export default function Shop({items,p,wishlist=false,cartPage=false}){
+ const [closeUp,setCloseUp]=useState(false)
+ const label=p&&itemLabel(p)
+ const moreItems=p?items.filter(x=>x.id!==p.id).sort((a,b)=>Number(b.category===p.category)-Number(a.category===p.category)):[]
  const [qty,Q]=useState(1),[query,S]=useState(''),[open,O]=useState(false),[panel,P]=useState(''),[filter,F]=useState('')
  const dialog=useRef(null)
  const [story,read]=useState(null)
@@ -74,13 +77,17 @@ export default function Shop({items,p,wishlist=false,cartPage=false}){
  <main className={'storeMain'+(!cartPage&&!wishlist&&!p?' front':'')}>
  {error&&<div className="wishError" role="alert">{error} <button onClick={()=>location.reload()}>Retry</button></div>}
  {!cartPage&&basket.error&&<div role="alert" className="wishError">{basket.error} <a href="/cart">View cart</a></div>}
- {cartPage?<ShoppingCart state={basket}/>:wishlist?<Favorites saved={saved} mode={mode} heart={heart} add={add} busy={busy}/>:p?<><div className="trail"><a href="/">Home</a> / {p.category} / {p.name}</div>
+ {cartPage?<ShoppingCart state={basket}/>:wishlist?<Favorites saved={saved} mode={mode} heart={heart} add={add} busy={busy}/>:p?<><div className="trail"><a href="/">Home</a> / {label.category}</div>
  <div className="overview">
- <div className="gallery"><button aria-label="Enlarge product image" onClick={()=>show('Image')}>{photo(p.photo,p.name,'product')}<ZoomIn/></button></div>
+ <div className="gallery" data-detail={closeUp}><button aria-label="Enlarge product image" onClick={()=>show('Image')}>{photo(p.photo,p.name,'product')}<ZoomIn/></button>
+   <div className="lens">{['Full view','Detail'].map((mode,i)=><button key={mode} aria-pressed={closeUp===!!i} onClick={()=>setCloseUp(!!i)}>{mode}</button>)}</div>
+ </div>
  <section className="productCopy">
-   <div className="lineTitle"><span className="eyebrow">{p.category}</span>{heart(p)}</div>
-   <h1>{p.name}</h1>
-   <h2><ProductPrice item={p}/></h2>
+   <div className="lineTitle"><span className="eyebrow">{label.category}</span>{heart(p)}</div>
+   <h1>{label.headline}</h1>
+   {label.subtitle&&<p className="specLine">{label.subtitle}</p>}
+   {label.option&&<div className="optionLine">Selected option <b>{label.option}</b></div>}
+   <div className="priceLine"><h2><ProductPrice item={p}/></h2>{typeof p.in_stock==='boolean'&&<small>{p.in_stock?'In stock':'Out of stock'}</small>}</div>
    <div className="buyPanel">
      <div className="lineTitle">Quantity
        <div className="stepper">
@@ -92,12 +99,13 @@ export default function Shop({items,p,wishlist=false,cartPage=false}){
      <button className="addBag" disabled={busy||p.currency!=='USD'||p.in_stock===false} onClick={()=>add(p,qty)}>
        {p.in_stock===false?'Out of stock':p.currency==='USD'?'Add to bag':'USD price pending'}<ArrowRight/>
      </button>
-     <small>Checkout is paused.</small>
+     <small>Checkout is paused. You can still save items.</small>
    </div>
    <div className="productHelp"><a href="/shipping"><Truck/> Free US delivery</a><a href="/refund"><RotateCcw/> Returns</a></div>
-   <details open><summary>About this item</summary><p>{p.description||p.category+' · '+p.name}</p></details>
+   {p.description&&<details open><summary>About this item</summary><p>{p.description}</p></details>}
+   {moreItems.length>0&&<div className="also"><b>Discover more</b>{moreItems.slice(0,3).map(item=><a key={item.id} href={'/product/'+encodeURIComponent(item.slug)} title={item.name}>{photo(item.photo,item.name,'thumb')}</a>)}</div>}
  </section></div>
- {cards('You may also like',items.filter(x=>x.id!==p.id).slice(0,4),'related')}</>:<>
+ {cards('You may also like',moreItems.slice(0,4),'related')}</>:<>
    <Campaign onRead={openStory}/>
    <section id="departments">
      <div className="lineTitle"><h2>Browse departments</h2>

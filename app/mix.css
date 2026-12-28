@@ -258,3 +258,75 @@ body{font-size:14px}h1,.cartSpace h1{font-size:25px}h2,.opening h2,.guideShelf h
 .readSheet img{height:auto}.readSheet h2{margin:12px 0}.readSheet a{display:inline-flex;gap:6px;color:var(--action);margin-top:18px}
 @media(max-width:660px){.readSheet[open]{grid-template-columns:1fr}.gallery img{max-height:35vh}.productCopy{padding-top:16px}}
 @media(max-width:420px){.leadCopy h1{max-width:5.8em}}
+
+/* Product collection */
+.tile{border:1px solid var(--rule);padding:6px;border-radius:20px;transition:box-shadow .24s,transform .24s;background:white;gap:14px}
+.tile:hover{box-shadow:0 14px 34px #17224a14;transform:translateY(-2px)}
+.tileImage{background:#f5f5f4;margin:0;isolation:isolate}
+.tileImage img{object-fit:contain;width:100%;aspect-ratio:1.12}
+.tile .caption{padding:14px 10px 0}
+.caption small{font-size:10px;letter-spacing:.11em;text-transform:uppercase;color:#596387;font-weight:750}
+.caption span{font-size:12px;color:var(--muted)}
+.caption h3{letter-spacing:-.025em;margin:5px 0;line-height:1.32;font-size:17px}
+.tile .peek{top:14px;left:14px;right:auto;background:#172039df;color:white}
+.tile .saveProduct{top:14px;right:14px}
+.tileImage span{top:auto;bottom:10px;background:#f7e9bd}
+.tileActions{margin:auto 10px 6px;padding-top:12px;border-top:1px solid var(--rule);flex-wrap:wrap}
+.tileActions strong{font-size:16px;letter-spacing:-.03em}
+.tileActions button{background:#202642;color:white;border-radius:24px;font-size:12px}
+.tileActions button:hover{background:var(--action)}
+.asList .tile .peek{left:auto;right:12px;top:58px}
+.asList .tileActions{border:0;margin:auto}
+.asList .caption{align-self:center;padding:0}
+.asList .tile{padding:8px 60px 8px 8px}
+.trail{display:flex}
+.overview{grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);gap:5%;align-items:center}
+.gallery{background:#f3f4f7;border-radius:24px;overflow:hidden;position:relative}
+.gallery>button{width:100%;display:block;overflow:hidden;background:transparent}
+.gallery>button img{display:block;width:100%;aspect-ratio:1;height:auto;mix-blend-mode:multiply;transition:transform .55s}
+.gallery[data-detail=true]>button img{transform:scale(1.65)}
+.gallery>button svg.lucide{background:white;width:42px;height:42px;padding:11px;border-radius:50%;top:16px}
+.lens{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);display:flex;background:#ffffffed;padding:4px;border-radius:28px;box-shadow:0 4px 22px #1c26491c}
+.lens button{background:none;color:inherit;border-radius:24px;white-space:nowrap;padding:9px 16px;font-size:13px}
+.lens [aria-pressed=true]{background:#202642;color:white}
+.productCopy{gap:16px;padding:0}
+.productCopy h1{letter-spacing:-.045em;line-height:1.12;text-wrap:balance;overflow-wrap:anywhere}
+.priceLine,.optionLine,.also{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.priceLine h2{font-size:24px}.priceLine small{background:var(--wash);padding:5px 10px;border-radius:18px}
+.optionLine{font-size:13px;color:var(--muted)}.optionLine b{color:var(--ink);border:1px solid var(--ink);padding:6px 12px;border-radius:8px}
+.buyPanel{background:var(--wash);padding:16px;border-radius:16px}
+.buyPanel small{flex-basis:100%;font-size:12px}
+.buyPanel .lineTitle{font-size:13px}.stepper{background:white;gap:6px}
+.addBag{min-height:46px;border-radius:12px}
+.productHelp{border:0;padding:0;justify-content:start;gap:20px;flex-wrap:wrap}
+.productHelp a,.also b{display:flex;gap:7px;font-size:13px;align-items:center}
+.productCopy details,.also{padding-top:16px;border-top:1px solid var(--rule)}
+.productCopy details p{color:var(--muted);white-space:pre-line;overflow-wrap:anywhere;margin-top:10px}
+.also b{margin-right:auto}.also img{display:block;border-radius:10px;width:56px;height:56px;object-fit:contain;border:1px solid var(--rule)}
+@media(max-width:1100px){.tileActions button span{display:none}.tileActions button{padding:10px}.storeDialog .tileActions button span{display:none}}
+@media(max-width:800px){.overview{grid-template-columns:1fr;gap:20px}.gallery>button img{max-height:42vh;object-fit:contain}.productCopy h1{font-size:24px}.also img{width:46px;height:46px}}
+@media(max-width:580px){.tile{padding:4px;gap:8px;border-radius:16px}.tileImage img{aspect-ratio:1}.tile .caption{padding:8px 5px 0}.caption h3{font-size:14px}.caption small{font-size:9px}.tileActions{margin:auto 4px 4px;padding-top:8px;gap:3px}.tileActions strong{font-size:13px}.tileActions button{padding:8px}.tile .peek,.tile .saveProduct{top:9px;right:9px}.tile .peek{left:9px;right:auto}.lens{bottom:8px}.lens button{padding:7px 12px}.buyPanel{padding:12px}.buyPanel .lineTitle{font-size:0;gap:0}.productCopy{gap:12px}.asList .tileActions{margin:0}.also{gap:8px}}
+@media(prefers-reduced-motion:reduce){.tile:hover{transform:none}}
+
+.specLine{color:var(--muted);font-size:15px;max-width:48ch;margin-top:-6px}
+#featured .tiles:has(>:nth-child(4)){--feature-fill:#eef0fa}
+#featured .tile:nth-child(8n){--feature-fill:#f6f0e9}
+@media(min-width:1120px){
+ #featured .tiles:has(>:nth-child(4)){grid-template-columns:repeat(5,minmax(0,1fr))}
+ #featured .tileActions button span{display:none}
+ #featured .tileActions button{padding:10px}
+ #featured .tiles:has(>:nth-child(4)) .tile:is(:nth-child(8n+1),:nth-child(8n)){
+   display:grid;grid-column:span 2;grid-template-columns:54% 1fr;grid-template-rows:1fr auto;background:var(--feature-fill);border-color:transparent;gap:10px}
+ #featured .tiles:has(>:nth-child(4)) .tile:is(:nth-child(8n+1),:nth-child(8n))>a{display:contents}
+ #featured .tiles:has(>:nth-child(4)) .tile:is(:nth-child(8n+1),:nth-child(8n)) .tileImage{grid-row:1/-1;display:grid;align-items:center}
+ #featured .tiles:has(>:nth-child(4)) .tile:is(:nth-child(8n+1),:nth-child(8n)) .caption{align-self:center;padding:36px 12px 0}
+ #featured .tile:is(:nth-child(8n+1),:nth-child(8n)) h3{font-size:21px;-webkit-line-clamp:4}
+ #featured .tile:is(:nth-child(8n+1),:nth-child(8n)) .tileActions{border-color:#18234924}
+}
+@media(max-width:580px){
+ #featured .tiles:has(>:nth-child(3)) .tile:nth-child(5n+1){grid-column:span 2;display:grid;grid-template-columns:46% 1fr;grid-template-rows:1fr auto;background:var(--feature-fill);gap:6px}
+ #featured .tiles:has(>:nth-child(3)) .tile:nth-child(5n+1)>a{display:contents}
+ #featured .tiles:has(>:nth-child(3)) .tile:nth-child(5n+1) .tileImage{grid-row:1/-1;display:grid;align-items:center}
+ #featured .tiles:has(>:nth-child(3)) .tile:nth-child(5n+1) .caption{padding:10px 32px 0 6px;align-self:center}
+ #featured .tiles:has(>:nth-child(3)) .tile:nth-child(5n+1) h3{-webkit-line-clamp:3;font-size:16px}
+}
