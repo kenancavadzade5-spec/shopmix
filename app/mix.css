@@ -205,7 +205,7 @@ summary{cursor:pointer;font-weight:650}
 .leadCopy p{font-size:13px}.mini span{font-size:16px}
 }
 @media(max-width:800px){
-.hubLine .allKey,.hubNav>:nth-child(-n+4),.actions a:first-child{display:none}
+.hubLine .allKey,.hubNav>:nth-child(-n+2),.actions a:first-child{display:none}
 .hubLine{display:flex;height:auto;flex-wrap:wrap;justify-content:space-between;padding:12px 0;gap:10px}
 .find{order:3;flex:0 0 100%}.find input{font-size:16px}
 .hubNav{height:34px;justify-content:space-between;gap:4px}
@@ -330,3 +330,32 @@ body{font-size:14px}h1,.cartSpace h1{font-size:25px}h2,.opening h2,.guideShelf h
  #featured .tiles:has(>:nth-child(3)) .tile:nth-child(5n+1) .caption{padding:10px 32px 0 6px;align-self:center}
  #featured .tiles:has(>:nth-child(3)) .tile:nth-child(5n+1) h3{-webkit-line-clamp:3;font-size:16px}
 }
+
+/* Storefront product photography */
+.mosaic :is(.lead,.mini){background:linear-gradient(116deg,var(--scene),#faf9f6 85%);color:#22243b}
+.mosaic .ritual{--scene:#f5ddce}
+.mosaic .pace{--scene:#ffcfaa}
+.mosaic :is(.lead,.mini):after{display:none}
+.mosaic :is(.lead,.mini)>img{width:47%;right:3%;height:84%;top:8%;object-fit:contain;background:white;border-radius:18px;padding:2%;box-shadow:0 12px 30px #25213812}
+.mosaic .mini>img{right:4%;width:46%;border-radius:12px}
+.mosaic .mini span,.leadCopy .flag{overflow-wrap:anywhere}
+.leadCopy p,.mosaic .mini span{overflow:hidden}
+.leadCopy p{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical}
+@media(max-width:760px){.mosaic .leadCopy p{display:none}.mosaic .leadCopy{max-width:49%}.mosaic .mini span{padding:0;max-width:46%}}
+.tile .tileImage,.overview .gallery,.quickView>img,.sample>img,.picks img{background:#f5f5f3}
+.tile .tileImage img,.overview .gallery img,.departments img,.quickView>img,.picks img,.sample img{object-fit:contain;mix-blend-mode:normal}
+.tile .tileImage img,.quickView>img,.picks img,.sample>img{width:100%;padding:6%;box-sizing:border-box}
+.tile .tileImage img,.quickView>img,.sample>img{aspect-ratio:1}
+.overview .gallery>button img{padding:6% 6% 68px;transform-origin:var(--focus)}
+.overview .lens{bottom:10px}
+.overview .lens button{padding:8px 10px}
+.views{display:flex;gap:10px;margin:12px 0}
+.views button{padding:3px;border:2px solid transparent;background:#f5f5f3;border-radius:12px}
+.views button[aria-pressed=true]{border-color:#383963}
+.views button img{width:54px;height:54px;border-radius:8px}
+.sample>img{max-height:38vh}
+.readSheet details{margin-top:14px}
+.readSheet summary{cursor:pointer;font-weight:650}
+.specs>div{display:grid;grid-template-columns:30% 1fr;gap:8px;padding:10px 0;border-bottom:1px solid #e5e6eb}
+.specs dd{margin:0;overflow-wrap:anywhere}
+.specs dt,.sample small{color:#62657a}

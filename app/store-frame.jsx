@@ -2,7 +2,7 @@
 import {usePathname} from 'next/navigation'
 import {useRef} from 'react'
 import Image from 'next/image'
-import {ArrowRight,ArrowUpRight,ChevronDown,Heart,House,LayoutGrid,Library,LockKeyhole,Mail,MapPin,Package,RotateCcw,Search,ShoppingBag,Truck,UserRound,X} from 'lucide-react'
+import {ArrowRight,ArrowUpRight,ChevronDown,Heart,House,LayoutGrid,LockKeyhole,Mail,MapPin,Package,RotateCcw,Search,ShoppingBag,Truck,UserRound,X} from 'lucide-react'
 
 export function Wordmark(){
   return <a className="brand" href="/" aria-label="ShopMix home">
@@ -30,15 +30,13 @@ export function StoreHeader({account='/profile',count,saved,search,categories}){
       <nav className="hubNav">
         <a href="/" aria-current={path==='/'?'page':undefined}>For you</a>
         {categories||<a href="/?categories=1">Categories</a>}
-        <a href="/#picks">Editor’s picks</a>
-        <a href="/#journal">Guides</a>
         <a href="/profile?orders=1"><Package/>Track an order</a>
         <a href="/shipping"><Truck/>Free US shipping</a>
       </nav>
     </header>
     <dialog className="drawer" ref={browse}>
       <div className="lineTitle"><Wordmark/><button className="round" aria-label="Close menu" onClick={()=>browse.current.close()}><X/></button></div>
-      {[[LayoutGrid,'Explore departments','/?categories=1'],[Library,'Buying guides','/#journal'],[UserRound,'Account',account],[Heart,'Saved items','/wishlist'],[Package,'Orders','/profile?orders=1'],[Truck,'Delivery','/shipping'],[RotateCcw,'Returns','/refund']].map(([Icon,title,url])=>
+      {[[LayoutGrid,'Explore departments','/?categories=1'],[UserRound,'Account',account],[Heart,'Saved items','/wishlist'],[Package,'Orders','/profile?orders=1'],[Truck,'Delivery','/shipping'],[RotateCcw,'Returns','/refund']].map(([Icon,title,url])=>
         <a className="menuLine" href={url} onClick={()=>browse.current.close()} key={title}><Icon/>{title}<ArrowUpRight size={16}/></a>)}
     </dialog>
     <nav className="pocket" aria-label="Mobile">
@@ -59,7 +57,7 @@ export function StoreFooter(){
     </div>
     <div className="footGrid">
       <div><Wordmark/><p>Useful finds for home, work and play.</p></div>
-      <div><b>Explore</b><a href="/#departments">Departments</a><a href="/#picks">Editor’s picks</a><a href="/#journal">Guides</a></div>
+      <div><b>Explore</b><a href="/#departments">Departments</a></div>
       <div><b>Personal</b><a href="/profile">Your account</a><a href="/wishlist">Saved items</a><a href="/cart">Shopping bag</a></div>
       <div><b>Customer care</b><a href="/shipping">Shipping</a><a href="/refund">Refunds &amp; returns</a><a href="/login?info=1#help">Sign-in help</a></div>
     </div>

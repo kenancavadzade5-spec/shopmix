@@ -4,7 +4,7 @@ import {Favorites,useWishlist} from './wishlist-ui'
 import {ShoppingCart,useCart} from './cart-ui'
 import Image from 'next/image'
 import {StoreHeader,StoreFooter} from './store-frame'
-import {Campaign,PreviewDepartments,Journal,StoryDialog} from './campaign'
+import {Campaign,PreviewDepartments,StoryDialog} from './campaign'
 import ProductTile,{itemLabel} from './product-tile'
 import {ArrowUpRight,ArrowRight,Minus,Plus,X,Search,SlidersHorizontal,LayoutGrid,List,Truck,RotateCcw,ZoomIn} from 'lucide-react'
 import ProductPrice from './product-price'
@@ -19,7 +19,7 @@ function photo(file,alt='',slot='thumb'){
    preload={main} fetchPriority={main?'high':'auto'} loading={main?undefined:'lazy'}/>
 }
 export default function Shop({items,p,wishlist=false,cartPage=false}){
- const [closeUp,setCloseUp]=useState(false)
+ const [focus,setFocus]=useState(0)
  const label=p&&itemLabel(p)
  const moreItems=p?items.filter(x=>x.id!==p.id).sort((a,b)=>Number(b.category===p.category)-Number(a.category===p.category)):[]
  const [qty,Q]=useState(1),[query,S]=useState(''),[open,O]=useState(false),[panel,P]=useState(''),[filter,F]=useState('')
@@ -79,8 +79,8 @@ export default function Shop({items,p,wishlist=false,cartPage=false}){
  {!cartPage&&basket.error&&<div role="alert" className="wishError">{basket.error} <a href="/cart">View cart</a></div>}
  {cartPage?<ShoppingCart state={basket}/>:wishlist?<Favorites saved={saved} mode={mode} heart={heart} add={add} busy={busy}/>:p?<><div className="trail"><a href="/">Home</a> / {label.category}</div>
  <div className="overview">
- <div className="gallery" data-detail={closeUp}><button aria-label="Enlarge product image" onClick={()=>show('Image')}>{photo(p.photo,p.name,'product')}<ZoomIn/></button>
-   <div className="lens">{['Full view','Detail'].map((mode,i)=><button key={mode} aria-pressed={closeUp===!!i} onClick={()=>setCloseUp(!!i)}>{mode}</button>)}</div>
+ <div className="gallery" data-detail={focus>0} style={{"--focus":["center","center 20%","center","center 80%"][focus]}}><button aria-label="Enlarge product image" onClick={()=>show('Image')}>{photo(p.photo,p.name,'product')}<ZoomIn/></button>
+   <div className="lens">{['Full view','Top','Center','Base'].map((mode,i)=><button key={mode} aria-pressed={focus===i} onClick={()=>setFocus(i)}>{mode}</button>)}</div>
  </div>
  <section className="productCopy">
    <div className="lineTitle"><span className="eyebrow">{label.category}</span>{heart(p)}</div>
@@ -101,12 +101,19 @@ export default function Shop({items,p,wishlist=false,cartPage=false}){
      </button>
      <small>Checkout is paused. You can still save items.</small>
    </div>
-   <div className="productHelp"><a href="/shipping"><Truck/> Free US delivery</a><a href="/refund"><RotateCcw/> Returns</a></div>
+   <div className="productHelp"><a href="/shipping"><Truck/> US delivery</a><a href="/refund"><RotateCcw/> Returns</a></div>
+   <details open><summary>Features</summary>
+     <dl className="specs">{[['Category',label.category],['Option',label.option],['Details',label.subtitle||label.headline]].map(([key,value])=>value&&<div key={key}><dt>{key}</dt><dd>{value}</dd></div>)}</dl>
+   </details>
+   <details open><summary>Shipping &amp; delivery</summary>
+     <p>Orders are paused while we verify US delivery routes. Standard shipping is included for eligible USD items. Timing depends on the warehouse, carrier and ZIP code.</p>
+     <a href="/shipping">Delivery policy →</a>
+   </details>
    {p.description&&<details open><summary>About this item</summary><p>{p.description}</p></details>}
    {moreItems.length>0&&<div className="also"><b>Discover more</b>{moreItems.slice(0,3).map(item=><a key={item.id} href={'/product/'+encodeURIComponent(item.slug)} title={item.name}>{photo(item.photo,item.name,'thumb')}</a>)}</div>}
  </section></div>
  {cards('You may also like',moreItems.slice(0,4),'related')}</>:<>
-   <Campaign onRead={openStory}/>
+   <Campaign items={items} onRead={openStory}/>
    <section id="departments">
      <div className="lineTitle"><h2>Browse departments</h2>
        <button onClick={()=>show('Categories')}>View all <ArrowUpRight size={16}/></button>
@@ -117,7 +124,6 @@ export default function Shop({items,p,wishlist=false,cartPage=false}){
      {cards('The selection',items.slice(0,limit),'featured')}
      {items.length>limit&&<button className="moreItems" onClick={()=>more(n=>n+8)}>Show more</button>}
    </>:null}
-   <Journal onRead={openStory}/>
    {!items.length&&<section className="opening" id="featured">
      <div><h2>Our store is in preview</h2><p>New orders are paused. You can still review your order history.</p></div>
      <a href="/profile?orders=1">My orders <ArrowRight/></a>
@@ -147,7 +153,7 @@ export default function Shop({items,p,wishlist=false,cartPage=false}){
      </div>}
      {results.length?<div className={listMode?'asList':''}>{cards((department||filter)+' ('+results.length+')',results,'matches')}</div>:
        <section className="noResults"><h3>{items.length?'No products found':'Our store is in preview'}</h3>
-         <p>{items.length?'Try a different keyword or department.':'Browse our guides while the collection is being prepared.'}</p>
+         <p>{items.length?'Try a different keyword or department.':'Browse departments while the collection is being prepared.'}</p>
          {categories}
        </section>}
    </>}
