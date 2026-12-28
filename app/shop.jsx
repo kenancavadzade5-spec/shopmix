@@ -3,43 +3,27 @@ import {useState,useEffect,useRef} from 'react'
 import {Favorites,useWishlist} from './wishlist-ui'
 import {ShoppingCart,useCart} from './cart-ui'
 import Image from 'next/image'
-import {Feature,StoreHeader,StoreFooter} from './store-frame'
-const edits=[
- ['THE EVERYDAY EDIT','Good things,','every day.','036613ce6d4bc58a.png'],
- ['THE STYLE EDIT','Step into','the light.','fbecd737cf7a8d96.png'],
- ['THE KITCHEN EDIT','Slow starts,','bold coffee.','b21959f78b116162.png']
-]
-function Banner(){
- const [index,select]=useState(0)
- const [label,first,last,image]=edits[index]
- return <section className={'edit slide'+index} aria-label="Collections">
-   <div key={index} aria-live="polite">
-     <b>{label}　/　0{index+1}</b>
-     <h1>{first}<br/>{last}</h1>
-     <a href="#featured" className="btn">Shop the edit　↗</a>
-   </div>
-   {photo(image,label,'hero')}
-   <button aria-label="Next banner" onClick={()=>select((index+1)%edits.length)}>0{index+1}　/　03</button>
- </section>
-}
+import {StoreHeader,StoreFooter} from './store-frame'
+import {Campaign,PreviewDepartments,Journal,StoryDialog} from './campaign'
+import ProductTile from './product-tile'
+import {ArrowUpRight,ArrowRight,Minus,Plus,X} from 'lucide-react'
 import ProductPrice from './product-price'
 const imageSizes={
- hero:'(max-width: 820px) calc(100vw - 64px), (max-width: 1440px) calc(50vw - 60px), 756px',
- product:'(max-width: 820px) calc(100vw - 32px), (max-width: 1440px) calc(50vw - 55px), 656px',
- card:'(max-width: 820px) calc(50vw - 41px), (max-width: 1120px) 29vw, (max-width: 1440px) 22vw, 294px',
- related:'(max-width: 820px) calc(50vw - 41px), (max-width: 1440px) 22vw, 298px',
- category:'(max-width: 820px) 64px, 100px',
- deal:'(max-width: 820px) 31vw, (max-width: 1440px) 15vw, 206px',
+ product:'(max-width: 820px) 90vw, 52vw',
+ category:'(max-width: 820px) 42vw, 24vw',
  thumb:'64px'
 }
 function photo(file,alt='',slot='thumb'){
- const main=slot==='hero'||slot==='product'
+ const main=slot==='product'
  return <Image src={'/'+file} alt={alt} width={680} height={480} sizes={imageSizes[slot]}
    preload={main} fetchPriority={main?'high':'auto'} loading={main?undefined:'lazy'}/>
 }
 export default function Shop({items,p,wishlist=false,cartPage=false}){
  const [qty,Q]=useState(1),[query,S]=useState(''),[open,O]=useState(false),[panel,P]=useState(''),[filter,F]=useState('')
  const dialog=useRef(null)
+ const [story,read]=useState(null)
+ const [limit,more]=useState(8)
+ function openStory(i){dialog.current.close();read(i)}
  const [order,setOrder]=useState('all')
  const {ids,mode,heart,error}=useWishlist()
  function show(title){P(title);O(false);dialog.current.showModal()}
@@ -51,9 +35,16 @@ export default function Shop({items,p,wishlist=false,cartPage=false}){
  const saved=ids.map(id=>items.find(x=>x.id===id)).filter(Boolean)
  const basket=useCart(items,cartPage)
  const {count,add,busy}=basket
- function cards(title,list,id){return list.length>0 && <section id={id}><h2>{title}</h2><div className="grid">{list.map(x=><article key={x.id}>{heart(x)}<a href={'/product/'+encodeURIComponent(x.slug)}>{photo(x.photo,x.name,id==='related'?'related':'card')}{x.name}</a><strong><ProductPrice item={x}/></strong><button className="quickAdd" aria-label={'Add '+x.name+' to cart'} disabled={busy||x.currency!=='USD'} onClick={()=>add(x)}>{x.currency==='USD'?'+':'—'}</button></article>)}</div></section>}
+ function cards(title,list,id){
+   return list.length>0&&<section id={id}>
+     <div className="sectionTitle"><h2>{title}</h2>{id==='featured'&&<button onClick={()=>search('')}>View all <ArrowUpRight size={16}/></button>}</div>
+     <div className="tiles">{list.map(x=><ProductTile key={x.id} item={x} {...{heart,add,busy}}/>)}</div>
+   </section>
+ }
  const cats=[...new Set(items.map(x=>x.category))]
- const categories=<div className="catalogCategories">{cats.map(c=><button key={c} onClick={()=>search(c)}>{photo(items.find(x=>x.category===c).photo,'','category')}{c}</button>)}</div>
+ const categories=cats.length?<div className="departments">{cats.map(c=>
+   <button key={c} onClick={()=>search(c)}>{photo(items.find(x=>x.category===c).photo,'','category')}<span>{c}<ArrowUpRight size={18}/></span></button>
+ )}</div>:<PreviewDepartments onRead={openStory}/>
  const [sessionFallback,setSessionFallback]=useState(false)
  const signedIn=mode==='account'||(mode==='failed'&&sessionFallback)
  useEffect(()=>{
@@ -71,40 +62,63 @@ export default function Shop({items,p,wishlist=false,cartPage=false}){
    return ()=>controller.abort()
  },[mode])
  const searchForm=<form onSubmit={e=>{e.preventDefault();search(query)}} onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))O(false)}} onKeyDown={e=>{if(e.key==='Escape')O(false)}}>
- <input aria-label="Search products" type="search" placeholder="Find your everyday essentials" value={query} onFocus={()=>O(true)} onChange={e=>{S(e.target.value);O(true)}}/>
- {open&&<div className="results"><b>Matching products</b>{matches(query).slice(0,3).map(x=><a key={x.id} href={'/product/'+encodeURIComponent(x.slug)}>{photo(x.photo)}{x.name} · <ProductPrice item={x}/></a>)}<button>View all search results →</button></div>}</form>
+ <input aria-label="Search products" type="search" placeholder="Search ShopMix" value={query} onFocus={()=>O(true)} onChange={e=>{S(e.target.value);O(true)}}/>
+ {open&&<div className="results"><b>{items.length?'Matching products':'Collection preview'}</b>{matches(query).slice(0,3).map(x=><a key={x.id} href={'/product/'+encodeURIComponent(x.slug)}>{photo(x.photo)}{x.name} · <ProductPrice item={x}/></a>)}{items.length?<button>View all search results →</button>:<button type="button" onClick={()=>show('Categories')}>Explore the journal →</button>}</div>}</form>
  return <>
  <StoreHeader account={signedIn?'/profile':'/login'} search={searchForm} count={count} saved={saved.length}
    categories={<button onClick={()=>show('Categories')}>Categories</button>}/>
- <main className="storeMain">
+ <main className={'storeMain'+(!cartPage&&!wishlist&&!p?' front':'')}>
  {error&&<div className="wishError" role="alert">{error} <button onClick={()=>location.reload()}>Retry</button></div>}
  {!cartPage&&basket.error&&<div role="alert" className="wishError">{basket.error} <a href="/cart">View cart</a></div>}
- {cartPage?<ShoppingCart state={basket}/>:wishlist?<Favorites saved={saved} mode={mode} heart={heart} add={add} busy={busy}/>:p?<><div><a href="/">Home</a> / {p.category} / {p.name}</div>
+ {cartPage?<ShoppingCart state={basket}/>:wishlist?<Favorites saved={saved} mode={mode} heart={heart} add={add} busy={busy}/>:p?<><div className="trail"><a href="/">Home</a> / {p.category} / {p.name}</div>
  <div className="overview"><div className="gallery">{photo(p.photo,p.name,'product')}</div>
- <section><b>{p.category}</b><h1>{p.name}</h1>
- <h2><ProductPrice item={p}/></h2>
- <div><button onClick={()=>Q(Math.max(1,qty-1))}>−</button>　{qty}　<button onClick={()=>Q(Math.min(99,qty+1))}>+</button> {heart(p,true)}</div>
- <button disabled={busy||p.currency!=='USD'} onClick={()=>add(p,qty)}>{p.currency==='USD'?'Add to cart':'USD price pending'}</button><p>Checkout is paused.</p></section></div>
- <div className="spec"><section><h2>Product description</h2>{p.description || p.name+' · '+p.category}</section><section><h2>Delivery &amp; returns</h2><a href="/shipping">US shipping</a> · <a href="/refund">Refunds &amp; returns</a></section></div>
- {cards('You may also like',items.filter(x=>x.id!==p.id).slice(0,4),'related')}</>:!items.length?<Feature image="036613ce6d4bc58a" tag="NEXT COLLECTION" title="Worth the wait.">
-   <p>We’re checking the details of our next collection. You can still review earlier orders.</p>
-   <a className="btn" href="/profile?orders=1">My orders</a>
-   <a href="/shipping">Shipping information　↗</a>
- </Feature>:<>
- <Banner/>
- <section><div className="sectionHeading"><h2>Explore by category</h2><button onClick={()=>show('Categories')}>View all ↗</button></div>{categories}</section>
- {cards('In the spotlight',items.slice(0,4),'featured')}
- {cards('More products',items.slice(4),'best')}
- {matches('audio').length>0&&<div className="audioEdit"><div><h2>Sound, refined.</h2><button onClick={()=>search('audio')}>Shop audio</button></div>{photo('00773715a7a2c17e.png','Smart speaker','deal')}</div>}
+ <section className="productCopy">
+   <div className="kicker">{p.category}</div>
+   <h1>{p.name}</h1>
+   <h2><ProductPrice item={p}/></h2>
+   {p.description&&<p>{p.description}</p>}
+   <div className="purchaseRow">
+     <div className="stepper">
+       <button aria-label="Decrease quantity" onClick={()=>Q(Math.max(1,qty-1))}><Minus size={16}/></button>
+       {qty}
+       <button aria-label="Increase quantity" onClick={()=>Q(Math.min(99,qty+1))}><Plus size={16}/></button>
+     </div>
+     {heart(p,true)}
+   </div>
+   <button className="addBag" disabled={busy||p.currency!=='USD'||p.in_stock===false} onClick={()=>add(p,qty)}>
+     {p.in_stock===false?'Out of stock':p.currency==='USD'?'Add to bag':'USD price pending'}<ArrowRight/>
+   </button>
+   <p>Checkout is paused.</p>
+   <details><summary>Delivery &amp; returns</summary><a href="/shipping">US shipping</a>　<a href="/refund">Refunds &amp; returns</a></details>
+ </section></div>
+ {cards('You may also like',items.filter(x=>x.id!==p.id).slice(0,4),'related')}</>:<>
+   <Campaign onRead={openStory}/>
+   <section id="departments">
+     <div className="sectionTitle"><h2>Explore by <em>category</em></h2>
+       <button onClick={()=>show('Categories')}>View all <ArrowUpRight size={16}/></button>
+     </div>
+     {categories}
+   </section>
+   {items.length?<>
+     {cards('The selection',items.slice(0,limit),'featured')}
+     {items.length>limit&&<button className="moreItems" onClick={()=>more(n=>n+8)}>Show more</button>}
+   </>:<section className="opening" id="featured">
+     <div><span className="kicker">Collection preview</span><h2>Our next collection is on its way.</h2>
+     <p>Explore the stories behind the edit while we check stock and delivery. Orders are paused.</p></div>
+     <a href="/profile?orders=1">Track an order <ArrowRight size={20}/></a>
+   </section>}
+   <Journal onRead={openStory}/>
  </>}
+ </main>
  <StoreFooter/>
- </main><dialog className="storeDialog" ref={dialog} onClose={()=>P('')}><button className="closePanel" onClick={()=>dialog.current.close()} aria-label="Close">×</button><h2>{panel}</h2>
- {!panel?null:panel==='Categories'?(cats.length?categories:<p>Our next collection is on the way.</p>):<>
+ {story!==null&&<StoryDialog story={story} close={()=>read(null)}/>}
+ <dialog className="storeDialog" ref={dialog} onClose={()=>P('')}><button className="closePanel" onClick={()=>dialog.current.close()} aria-label="Close"><X/></button><h2>{panel}</h2>
+ {!panel?null:panel==='Categories'?categories:<>
  {results.length>0&&<>
  <div className="sortRow">{['all','latest','price'].map((key,n)=><button key={key} aria-pressed={order===key} onClick={()=>setOrder(key)}>{['All','Latest','Price ↑'][n]}</button>)}
  <button onClick={()=>show('Categories')}>Filter +</button></div>
  {cards(filter,results,'matches')}
  </>}
- {!results.length&&<section><h2>No matches yet.</h2><p>Try a shorter phrase or browse by category.</p><button onClick={()=>show('Categories')}>Categories</button></section>}</>}
+ {!results.length&&<section><h2>No matches yet.</h2><p>{items.length?'Try a shorter phrase or browse by category.':'The collection is in preview. Browse our editorial picks while orders are paused.'}</p><button onClick={()=>show('Categories')}>Categories</button></section>}</>}
  </dialog></>
 }

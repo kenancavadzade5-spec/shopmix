@@ -1,5 +1,5 @@
 .orders {
-  --subtle: #52657f;
+  --subtle: var(--muted);
   color: var(--subtle);
   font-variant-numeric: tabular-nums;
   container-type: inline-size;
@@ -13,8 +13,8 @@
 .toolbar { margin: 0 0 16px; flex-wrap: wrap; }
 .orders .toolbar button {
   color: var(--blue);
-  background: #eff6ff;
-  border: 1px solid #cfe2ff;
+  background: var(--wash);
+  border: 1px solid var(--rule);
   font-size: 13px;
   min-width: 0;
   width: auto;
@@ -39,7 +39,7 @@
 .head {
   padding: 16px var(--pad);
   flex-wrap: wrap;
-  background: #f6f9fe;
+  background: var(--wash);
   border-radius: 14px 14px 0 0;
   border-bottom: var(--line);
 }
@@ -52,8 +52,8 @@
   font-size: 12px;
   padding: 6px 11px;
   border-radius: 24px;
-  color: #0759ba;
-  background: #deedff;
+  color: var(--action);
+  background: #f9e8de;
 }
 .badge::before { content: ""; width: 7px; height: 7px; flex: none; background: currentColor; border-radius: 50%; }
 .badge[data-tone=green] { color: #12663f; background: #dcfce7; }
@@ -78,7 +78,7 @@
 .placeholder { display: grid; place-items: center; font-size: 11px; color: var(--subtle); }
 .product small { display: block; color: var(--subtle); font-size: 13px; font-weight: 400; margin-top: 5px; }
 .product > span, .total strong { white-space: nowrap; }
-.total { padding: 14px var(--pad); background: #f8fafc; border-block: var(--line); font-weight: 500; }
+.total { padding: 14px var(--pad); background: var(--paper); border-block: var(--line); font-weight: 500; }
 .total strong { font-size: 19px; }
 .details summary {
   min-height: 50px;
@@ -99,14 +99,14 @@
 }
 .details[open] summary::after { transform: rotate(225deg); }
 .body { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
-.tracking { background: #eff6ff; padding: 14px; border-radius: 10px; font-size: 13px; line-height: 1.6; }
+.tracking { background: var(--wash); padding: 14px; border-radius: 10px; font-size: 13px; line-height: 1.6; }
 .tracking h4 { margin: 0 0 4px; font-size: 14px; color: var(--ink); }
 .details dl { display: grid; grid-template-columns: 1fr auto; margin: 0; gap: 8px; font-size: 13px; }
 .details dd { margin: 0; color: var(--ink); text-align: right; }
 .details dl > :nth-last-child(-n+2) { padding-top: 8px; border-top: var(--line); font-weight: 700; color: var(--ink); }
 .reference { padding: 16px 0; font-size: 12px; }
 .reference span { user-select: all; }
-.empty { text-align: center; padding: 36px 12px; background: #f8fafc; border-radius: 12px; }
+.empty { text-align: center; padding: 36px 12px; background: var(--paper); border-radius: 12px; }
 .empty img { margin: 0 auto 14px; width: 36px; height: 36px; }
 .empty p { margin: 8px 0 18px; }
 @container (max-width: 530px) {

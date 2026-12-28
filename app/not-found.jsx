@@ -6,6 +6,5 @@ export default function NotFound(){
       <p>This page may have moved. Discover something new in the collection.</p>
       <a href="/" className="btn">Explore the store</a>
     </Feature>
-    <StoreFooter/>
-  </main></>
+  </main><StoreFooter/></>
 }

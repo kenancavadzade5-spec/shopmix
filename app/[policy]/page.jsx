@@ -19,7 +19,7 @@ export default async function PolicyPage({params}) {
   const key=await resolvePolicy(params)
   const {title,summary,sections}=policies[key]
   return <><StoreHeader/><main className={styles.page}>
-    <div className={styles.side}><b>CUSTOMER CARE</b><PolicyLinks/></div>
+    <div className={styles.side}><span className="kicker">ShopMix support</span><h2>Customer <em>care</em></h2><PolicyLinks/></div>
     <div className={styles.paper}>
       <h1>{title}</h1><p>{summary}</p>
       {sections.map(([heading,copy])=><section key={heading}><h2>{heading}</h2><p>{copy}</p></section>)}

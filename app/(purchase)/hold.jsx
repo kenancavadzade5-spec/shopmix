@@ -11,7 +11,6 @@ export default function CheckoutHold() {
       <a className="btn" href="/cart">Back to bag</a>
       <a href="/">Back to ShopMix</a>
     </Feature>
-    <StoreFooter/>
-  </main></>
+  </main><StoreFooter/></>
 
 }

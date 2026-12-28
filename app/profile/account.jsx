@@ -1,6 +1,7 @@
 "use client";
 import { useState, useEffect, useRef } from "react";
-import {StoreHeader} from '../store-frame'
+import {StoreHeader,StoreFooter} from '../store-frame'
+import {UserRound,Package,Heart,MapPin,Bell,Shield,LogOut} from 'lucide-react'
 import Orders from "./orders";
 import ProfileStatus from "./status";
 const labels = [
@@ -12,9 +13,10 @@ const labels = [
   "Privacy & security",
 ];
 const icons = ["user", "orders", "heart", "pin", "bell", "shield"];
-const icon = (name) => (
-  <img className="glyph" alt="" src={"/" + name + ".svg"} />
-);
+function icon(name){
+  const Glyph={user:UserRound,orders:Package,heart:Heart,pin:MapPin,bell:Bell,shield:Shield,out:LogOut}[name]
+  return <Glyph size={19} aria-hidden/>
+}
 export default function Account({ initialUser = null }) {
   const [user, setUser] = useState(initialUser),
     [isAdmin, setAdmin] = useState(initialUser?.isAdmin === true),
@@ -118,9 +120,7 @@ export default function Account({ initialUser = null }) {
   return (
     <><StoreHeader/><div className="account">
       <main>
-        <div className="crumb">
-          <a href="/">Home</a> / My account / {labels[tab]}
-        </div>
+        <div className="accountLead"><span className="kicker">Personal space</span><h1>My <em>account</em></h1></div>
         <div className="panes">
           <div className="accountSidebar">
             <div className="identity box">
@@ -161,7 +161,7 @@ export default function Account({ initialUser = null }) {
             </section>
           </div>
           <section className="personal box">
-            <h1>{labels[tab]}</h1>
+            <h2>{labels[tab]}</h2>
             {tab === 0 && <p>Manage your name and contact details.</p>}
             {tab === 1 ? (
               <Orders />
@@ -228,14 +228,6 @@ export default function Account({ initialUser = null }) {
           </section>
         </div>
       </main>
-      <footer>
-        © ShopMix.com
-        <div>
-          <a href="/privacy">Privacy Policy</a>　·　
-          <a href="/terms">Terms of Service</a>　·　
-          <a href="/login?info=1#help">Help Center</a>
-        </div>
-      </footer>
       <dialog ref={modal}>
         <h2>Delete account?</h2>
         <p>
@@ -257,6 +249,6 @@ export default function Account({ initialUser = null }) {
         <p role="alert">{note}</p>
         <a href="/auth/google">Sign in again with Google</a>
       </dialog>
-    </div></>
+    </div><StoreFooter/></>
   );
 }

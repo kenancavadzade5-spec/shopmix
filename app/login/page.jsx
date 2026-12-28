@@ -34,7 +34,7 @@ export default async function Login({ searchParams }) {
           <small>By continuing, you agree to our <a href="/terms">Terms of Service</a> and <a href="/privacy">Privacy Policy</a>.</small>
           <a href="#help">Need help?</a>
       </Feature>
-      <StoreFooter/>
+
       <div className="signin">
       <section className="notice" id="help">
         Choose Continue with Google and select your account. If sign-in is
@@ -51,6 +51,6 @@ export default async function Login({ searchParams }) {
         shared devices. Deleting your ShopMix account removes your profile and
         saved contact information.<a href="#">Close</a>
       </section>
-    </div></main></>
+    </div></main><StoreFooter/></>
   );
 }
