@@ -30,9 +30,9 @@ test('responses request is server-only, structured and parsed',async t=>{
     const body=JSON.parse(init.body)
     assert.equal(body.store,false)
     assert.equal(body.text.format.strict,true)
-    return Response.json({output:[{content:[{type:'output_text',text:'{"ids":[2]}'}]}]})
+    return Response.json({output:[{content:[{type:'output_text',text:'{"language":"en","query":"brush","ids":[2]}'}]}]})
   })
-  assert.deepEqual(await openAI('brush',items,[]),[2])
+  assert.deepEqual((await openAI('brush',items,[])).ids,[2])
 })
 test('demo minute and daily limits, disabled state and rollover',()=>{
   const use=demoState(),claim={op:'claim',visitor:'x'}
@@ -71,4 +71,24 @@ test('database gate restricts roles, hides draft stock and atomically caps daily
 test('inclusive range and budget constraints on contextual comparison',async()=>{
   assert.deepEqual((await ask('between $15 and $25')).products.map(x=>x.id),[2])
   assert.deepEqual((await ask('Compare first two',[1,2,4])).products.map(x=>x.id),[1,2])
+})
+
+test('latest language, exact prices and stock labels across turns',async t=>{
+  const replies=[
+    {language:'az',query:'compare these two',ids:[1,2]},
+    {text:'{item} {price} daha ucuzdur.',available:'Stokda var',unknown:'Stok təsdiqlənməyib'},
+    {language:'tr',query:'returns',ids:[]},
+    {text:'Önce bizimle iletişime geçin.',policyLabel:'İade koşulları'},
+    {language:'en',query:'under $15',ids:[1,2]}
+  ]
+  t.mock.method(globalThis,'fetch',async()=>Response.json({output:[{content:[{type:'output_text',text:JSON.stringify(replies.shift())}]}]}))
+  const a=await answer({message:'İkisini müqayisə et',ids:[1,2]},items,openAI)
+  assert.equal(a.text,'Phone stand $10.00 USD daha ucuzdur.')
+  assert.equal(a.products[1].stock,'Stok təsdiqlənməyib')
+  const b=await answer({message:'İade nasıl yapılır?',language:a.language},items,openAI)
+  assert.equal(b.link,'/refund')
+  assert.equal(b.policyLabel,'İade koşulları')
+  const c=await answer({message:'under $15',language:b.language},items,openAI)
+  assert.equal(c.language,'en')
+  assert.equal(c.products.length,1)
 })

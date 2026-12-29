@@ -31,7 +31,7 @@ export default function Assistant(){
     update(old=>[...old.slice(-18),{user:true,text:message}])
     try{
       const res=await fetch('/api/shopmix-ai',{method:'POST',headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({message,ids}),signal:AbortSignal.timeout(22000)})
+        body:JSON.stringify({message,ids,language:messages.findLast(m=>m.language)?.language}),signal:AbortSignal.timeout(28000)})
       if(!res.ok)throw Error(res.status)
       const data=await res.json()
       update(old=>[...old,data])
@@ -47,11 +47,11 @@ export default function Assistant(){
       <div className={s.thread} ref={thread} role="log" aria-live="polite">
         <p>What can I help you find? Tell me your budget or compare two products.</p>
         {messages.map((m,i)=><div key={i} className={m.user?s.user:s.reply}>
-          <p>{m.text}{m.fallback&&<small>Catalog search · AI temporarily unavailable</small>}</p>
-          {m.link&&<a href={m.link}>Read the full policy ↗</a>}
+          <p dir="auto" lang={m.language}>{m.text}{m.fallback&&<small>Catalog search · AI temporarily unavailable</small>}</p>
+          {m.link&&<a href={m.link}>{m.policyLabel||'Read the full policy'} ↗</a>}
           {m.products?.map(x=><a className={s.card} key={x.id} href={'/product/'+encodeURIComponent(x.slug)}>
             <Image src={'/'+x.photo} width={72} height={72} alt=""/>
-            <div>{x.name}<strong>{x.price}</strong><small>{x.category} · {x.stock}</small></div><ArrowUpRight size={15}/>
+            <div>{x.name}<strong>{x.price}</strong><small>{x.category} · <bdi>{x.stock}</bdi></small></div><ArrowUpRight size={15}/>
           </a>)}
         </div>)}
         {busy&&<small>Checking the store…</small>}

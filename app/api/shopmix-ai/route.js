@@ -63,7 +63,7 @@ export async function POST(req){
     const gate=await control({op:'claim',visitor})
     if(gate.status)return json({},gate.status)
     const [rows,stock]=await Promise.all([catalog(),control({op:'stock'})])
-    const result=await answer({message,ids},rows.map(x=>({...x,stock:stock[x.id]})),live?openAI:null)
+    const result=await answer({message,ids,language:typeof input.language==='string'&&/^[a-z]{2,3}$/.test(input.language)?input.language:''},rows.map(x=>({...x,stock:stock[x.id]})),live?openAI:null)
     return json({...result,demo:!live||!!result.fallback})
   }catch(e){return json({},e instanceof SyntaxError?400:503)}
 }
