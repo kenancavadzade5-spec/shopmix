@@ -18,3 +18,9 @@ test('recent keeps six unique current items in viewing order',()=>{
   assert.deepEqual(recentItems(items,[8,6,6,5,4,3,2,1,0]).map(x=>x.id),[6,5,4,3,2,1])
   assert.deepEqual(recentItems(items,null),[])
 })
+
+test('recommendations prefer shared category and words and omit unavailable items',async()=>{
+  const {related}=await import('../app/discovery.mjs')
+  const rows=[item,{...item,id:2,name:'Cup'},{...item,id:3,name:'Phone mount'},{...item,id:4,in_stock:false},{...item,id:5,category:'Other'}]
+  assert.deepEqual(related(rows,item).map(x=>x.id),[3,2,5])
+})

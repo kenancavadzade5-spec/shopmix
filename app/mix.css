@@ -530,3 +530,23 @@ button.compareKey{background:var(--tint);color:var(--action);margin:10px 0;paddi
  .filterBar select{flex:1 1 38%;min-width:0;max-width:100%}
  .previewTabs button{flex:1 1 38%}
 }
+
+.shoppingTools,.undoLine,.mobileBuy{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.shoppingTools button{background:var(--wash);color:var(--ink);padding:11px 14px;font-size:14px}
+.shoppingTools button[aria-pressed=true]{background:var(--ink);color:white}
+.shoppingTools+small{overflow-wrap:anywhere}
+.priceDrops,.undoLine{padding:14px;background:var(--tint);border-radius:14px;margin:14px 0}
+.priceDrops summary{cursor:pointer;font-weight:700}
+.priceDrops a{display:block;padding:10px 0}
+.undoLine{justify-content:space-between}
+.mobileBuy{display:none}
+@media(max-width:800px){
+ .mobileBuy{display:flex;position:fixed;z-index:19;bottom:calc(64px + env(safe-area-inset-bottom));left:0;right:0;background:white;box-shadow:0 -4px 16px #19224a12;padding:9px 14px;flex-wrap:nowrap}
+ .mobileBuy span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px;font-weight:600}
+ .mobileBuy button{flex:none;padding:12px;font-size:14px}
+ body:has(.mobileBuy){padding-bottom:calc(130px + env(safe-area-inset-bottom))}
+}
+@keyframes photoWait{to{background-position:-200% 0}}
+@media(prefers-reduced-motion:no-preference){
+ .tile .tileImage img[data-loading=true],.gallery img[data-loading=true]{background:linear-gradient(105deg,#f3f3f5 35%,#fcfcfd 50%,#f3f3f5 65%) 100% 0/200% 100%;animation:photoWait 2s linear infinite}
+}

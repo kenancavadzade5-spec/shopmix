@@ -26,3 +26,13 @@ export function recentItems(items,ids){
   const byId=new Map(items.map(item=>[item.id,item]))
   return Array.from(new Set(ids)).map(id=>byId.get(id)).filter(Boolean).slice(0,6)
 }
+
+export function related(items,current){
+  const tokens=new Set(words(current.name).filter(t=>t.length>3))
+  function score(x){
+    const shared=new Set(words(x.name).filter(t=>tokens.has(t)))
+    return (x.category===current.category?10:0)+Math.min(8,shared.size*2)
+  }
+  return items.filter(x=>x.id!==current.id&&x.in_stock!==false&&x.currency===current.currency)
+    .sort((a,b)=>score(b)-score(a)||Math.abs(regularPrice(a)-regularPrice(current))-Math.abs(regularPrice(b)-regularPrice(current)))
+}

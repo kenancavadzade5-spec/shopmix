@@ -10,7 +10,8 @@ import ProductTile,{itemLabel} from './product-tile'
 import {ArrowUpRight,ArrowRight,Minus,Plus,X,Search,SlidersHorizontal,LayoutGrid,List,Truck,RotateCcw,ZoomIn} from 'lucide-react'
 import ProductPrice from './product-price'
 import Compare from './compare'
-import {matching,regularPrice,under,recentItems} from './discovery.mjs'
+import {ShoppingTools,useCatalogReturn} from './shopping-tools'
+import {related,matching,regularPrice,under,recentItems} from './discovery.mjs'
 import SearchPreview from './search-preview'
 import Community,{Summary,Specifications,useCommunity} from './community'
 const imageSizes={
@@ -31,11 +32,12 @@ export default function Shop({items:source,p,wishlist=false,cartPage=false}){
  const [focus,setFocus]=useState(0)
  const label=p&&itemLabel(p)
  const community=useCommunity(p?.id)
- const moreItems=p?items.filter(x=>x.id!==p.id).sort((a,b)=>Number(b.category===p.category)-Number(a.category===p.category)):[]
+ const moreItems=p?related(items,items.find(x=>x.id===p.id)||p):[]
  const [qty,Q]=useState(1),[query,S]=useState(''),[open,O]=useState(false),[panel,P]=useState(''),[filter,F]=useState('')
  const dialog=useRef(null)
  const [story,read]=useState(null)
  const [limit,setLimit]=useState(PAGE_SIZE)
+ useCatalogReturn(!p&&!wishlist&&!cartPage,limit,setLimit)
  const sentinel=useRef(null)
  const hasMore=items.length>limit
  useEffect(()=>{
@@ -134,6 +136,7 @@ export default function Shop({items:source,p,wishlist=false,cartPage=false}){
  <StoreHeader account={signedIn?'/profile':'/login'} search={searchForm} count={count} saved={saved.length}
    categories={<CategoryMenu entries={entries} items={items} select={selectCategory}/>} openCategories={()=>show('Categories')}/>
  <main className={'storeMain'+(!cartPage&&!wishlist&&!p?' front':'')}>
+ {!p&&!wishlist&&!cartPage&&<ShoppingTools items={items}/>}
  {error&&<div className="wishError" role="alert">{error} <button onClick={()=>location.reload()}>Retry</button></div>}
  {!cartPage&&basket.error&&<div role="alert" className="wishError">{basket.error} <a href="/cart">View cart</a></div>}
  {cartPage?<ShoppingCart state={basket}/>:wishlist?<Favorites saved={saved} mode={mode} heart={heart} add={add} busy={busy}/>:p?<><div className="trail"><a href="/">Home</a> / {label.category}</div>
@@ -163,6 +166,7 @@ export default function Shop({items:source,p,wishlist=false,cartPage=false}){
    </div>
    <div className="productHelp"><a href="/shipping"><Truck/> US delivery</a><a href="/refund"><RotateCcw/> Returns</a></div>
    {items.some(x=>x.id!==p.id)&&<button className="compareKey" onClick={()=>compare(p)}>Compare products</button>}
+   <ShoppingTools items={items} product={p} {...{qty,add,busy}}/>
    {p.description&&<p className="smDescription">{p.description}</p>}
    <Specifications item={p} label={label} extra={community.data?.specs}/>
    <details><summary>Shipping &amp; delivery</summary>

@@ -88,6 +88,7 @@ export function useCart(products, cartPage) {
     return ()=>{active=false;window.removeEventListener('pageshow',restore)}
   },[products,cartPage])
 
+  const [removed,setRemoved]=useState(null)
   async function change(payload, destination) {
     if (busy || lock.current) return
     lock.current=true
@@ -108,6 +109,7 @@ export function useCart(products, cartPage) {
         } else next=await request({...payload,code:payload.code ?? data.code})
         if (data.code && !next.code && payload.op!=='quote') setError('The promo code no longer applies to your cart.')
       }
+      setRemoved(payload.op==='set'&&payload.qty===0?data.items.find(x=>x.id===payload.id):null)
       setData(next)
       if (destination) location.assign(destination)
     } catch {
@@ -120,7 +122,7 @@ export function useCart(products, cartPage) {
   }
   const count=data.items.reduce((sum,x)=>sum+x.qty,0)
   const add=(product,qty=1,buy=false)=>change({op:'add',id:product.id,qty},buy?'/cart?checkout=1':'/cart')
-  return {data,guest,busy,error,pending,count,change,add}
+  return {data,guest,busy,error,pending,count,change,add,removed}
 }
 
 function Line({item:x,change,busy}) {
@@ -148,13 +150,16 @@ export function ShoppingCart({state}) {
   const [code,setCode]=useState('')
   const label=count+(count===1?' item':' items')
   const signIn='/auth/google?next=cart'
-  if(!busy && !error && !pending && !count && !data.saved?.length) return <Feature image="003e566d8cc48d50" tag="YOUR BAG" title="Room for more.">
+  if(!state.removed && !busy && !error && !pending && !count && !data.saved?.length) return <Feature image="003e566d8cc48d50" tag="YOUR BAG" title="Room for more.">
     <p>Your cart is empty. Explore our everyday edit.</p>
     <a href="/" className="btn">Explore products</a>
   </Feature>
   return <section className="cartSpace">
     <div className="lineTitle"><h1>Shopping bag</h1><a href="/wishlist">View saved items →</a></div>
     {error && <div role="alert" className="wishError">{error} <a href="/cart">Refresh cart</a></div>}
+    {state.removed&&<div className="undoLine" role="status">{state.removed.name} removed
+      <button disabled={busy} onClick={()=>change({op:'set',id:state.removed.id,qty:state.removed.qty})}>Undo</button>
+    </div>}
     {pending && <button className="mergeCart" disabled={busy} onClick={()=>change({op:'merge'})}>Include items saved on this device</button>}
     {data.saved?.length>0 && <div className="cartBox">
       <h2>Saved for later</h2>
