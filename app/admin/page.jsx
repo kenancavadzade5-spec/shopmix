@@ -25,6 +25,6 @@ export default async function AdminPage({searchParams}) {
   if (permissions.currency !== 'USD') return <main>Apply the USD pricing migration before managing products.</main>
   const files = await readdir(join(process.cwd(),'public'))
   const photos = files.filter(file=>/^[a-zA-Z0-9_-]{1,120}\.(png|jpg|jpeg|webp|avif)$/.test(file))
-  const initialSection=next==='feedback'?'Feedback':next==='fulfillment'?'Fulfillment':'Dashboard'
+  const initialSection=section==='ai'?'ShopMix AI':next==='feedback'?'Feedback':next==='fulfillment'?'Fulfillment':'Dashboard'
   return <Admin key={initialSection} photos={photos} initialSection={initialSection}/>
 }

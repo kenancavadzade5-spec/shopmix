@@ -1,0 +1,29 @@
+.launch,.panel{position:fixed;inset:auto 22px 24px auto;font-family:inherit;z-index:18}
+.launch{display:flex;align-items:center;gap:9px;min-height:50px;padding:12px 18px;color:white;background:linear-gradient(120deg,#192451,#5045b7);border:1px solid #ffffff75;border-radius:32px;box-shadow:0 6px 24px #252d6d40}
+.launch svg,.head>svg{color:#e3ddff}
+.panel{margin:0;padding:0;width:min(396px,calc(100vw - 24px));height:min(645px,calc(100dvh - 48px));max-height:none;max-width:none;overflow:hidden;border:1px solid #d9dcef;border-radius:25px;background:white;color:#1c2344;box-shadow:0 24px 90px #18265a40;text-align:left}
+.panel[open]{display:flex;flex-direction:column}
+.panel::backdrop{background:#10183a27}
+.head,.input,.prompts{display:flex;gap:10px;align-items:center}
+.head{padding:17px 18px;color:white;background:linear-gradient(125deg,#17214b,#5144ad);font-size:18px;font-weight:700}
+.head button,.input button{margin-left:auto;padding:10px;border-radius:50%;background:#ffffff20;color:white;display:grid}
+.panel small{display:block;font-size:12px;font-weight:400;line-height:1.45}
+.thread{background:#f5f6fc;padding:14px;flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;font-size:14px;overflow-wrap:anywhere}
+.thread p{margin:0 0 9px;background:white;border-radius:16px 16px 16px 4px;width:fit-content;padding:12px 14px;line-height:1.5}
+.user p{margin-left:auto;max-width:87%;background:#383c94;color:white;border-radius:16px 16px 4px}
+.card{display:grid;grid-template-columns:66px 1fr 16px;gap:9px;align-items:center;font-weight:600;font-size:13px;background:white;border:1px solid #e1e4f4;border-radius:16px;margin-bottom:8px;padding:9px}
+.card img{width:66px;height:66px;object-fit:contain;border-radius:10px}
+.card strong{display:block;color:#413b9b}
+.card small,.note{color:#56607a}
+.prompts{gap:6px;flex-wrap:wrap;padding:10px 12px}
+.prompts button{background:#f0effc;color:#383788;padding:8px 10px;border-radius:20px;font-size:12px}
+.input{margin:0 12px;padding:5px;border-radius:22px;border:1px solid #ccd1ea}
+.input input{min-width:0;flex:1;padding:7px;font-size:16px;font-weight:400}
+.input button{background:#383c94}
+.note{padding:8px 15px 12px;text-align:center}
+@media(max-width:800px){
+ .launch{right:12px;bottom:calc(76px + env(safe-area-inset-bottom));padding:13px}
+ .launch span{display:none}
+ :global(body:has(.mobileBuy)) .launch{bottom:calc(140px + env(safe-area-inset-bottom))}
+ .panel{right:12px;bottom:calc(10px + env(safe-area-inset-bottom));height:min(650px,calc(100dvh - 24px - env(safe-area-inset-bottom)))}
+}

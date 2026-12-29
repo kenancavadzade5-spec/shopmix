@@ -5,17 +5,19 @@ import Image from 'next/image'
 import {Wordmark} from '../store-frame'
 import {LayoutDashboard,Blocks,PackageOpen,TicketPercent,ReceiptText,Users,ArrowUpRight,RefreshCw,Menu,X,ChevronRight,Search,Plus,PackageCheck,Store} from 'lucide-react'
 import {MessagesSquare,ListChecks} from 'lucide-react'
+import AISettings,{aiAdmin} from './ai'
+import {Sparkles} from 'lucide-react'
 import Feedback from './feedback'
 import {Truck} from 'lucide-react'
 import Fulfillment from './fulfillment-panel'
-const glyphs=[LayoutDashboard,Blocks,PackageOpen,Truck,TicketPercent,ReceiptText,Users,MessagesSquare,ListChecks]
+const glyphs=[LayoutDashboard,Blocks,PackageOpen,Truck,TicketPercent,ReceiptText,Users,MessagesSquare,ListChecks,Sparkles]
 import {currencyOf, money, price, usdCents} from '../money.mjs'
 import {orderNumber, statusColor} from '../profile/order-info.mjs'
 import CJ from './cj-panel'
 import Discounts from './discounts'
 import s from './panel.module.css'
 
-const sections = ['Dashboard','Products','CJ','Fulfillment','Discounts','Orders','Customers','Feedback','Specs']
+const sections = ['Dashboard','Products','CJ','Fulfillment','Discounts','Orders','Customers','Feedback','Specs','ShopMix AI']
 const sectionLabel=name=>name==='CJ'?'CJ import':name==='Fulfillment'?'CJ Fulfillment':name
 const statuses = ['Pending confirmation','Confirmed','Processing','Shipped','Out for delivery','Delivered','Cancelled','Returned']
 const date = new Intl.DateTimeFormat('en-GB',{dateStyle:'medium'})
@@ -219,7 +221,8 @@ export default function Admin({photos,initialSection='Dashboard'}) {
     const controller=new AbortController()
     const restore=e=>{if(e.persisted)location.reload()}
     window.addEventListener('pageshow',restore)
-    api('?section='+section.toLowerCase()+'&page='+page,{signal:controller.signal})
+    const request=section==='ShopMix AI'?aiAdmin({},controller.signal):api('?section='+section.toLowerCase()+'&page='+page,{signal:controller.signal})
+    request
       .then(result=>{if(!controller.signal.aborted)setData(result)})
       .catch(e=>{if(!controller.signal.aborted)setError(e.message)})
     return ()=>{controller.abort();window.removeEventListener('pageshow',restore)}
@@ -291,6 +294,7 @@ export default function Admin({photos,initialSection='Dashboard'}) {
             </select>}
             <span>{rows.length} shown</span>
           </div>}
+          {section==='ShopMix AI'&&<AISettings initial={data}/>}
           {section==='Dashboard' && <Dashboard data={data} go={go}/>}
           {section==='Fulfillment'&&<Fulfillment initial={data} api={api}/>}
           {['Feedback','Specs'].includes(section)&&<Feedback rows={rows} editingSpecs={section==='Specs'} api={api} refresh={()=>go(section,page)}/>}
