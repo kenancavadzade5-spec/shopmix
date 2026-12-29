@@ -26,12 +26,13 @@ export default function Assistant(){
   async function send(value){
     const message=value.trim()
     if(busy||!message)return
+    const history=messages.slice(-6).map(m=>[m.user?'customer':'assistant',m.text.slice(0,180)])
     wait(true)
     write('')
     update(old=>[...old.slice(-18),{user:true,text:message}])
     try{
       const res=await fetch('/api/shopmix-ai',{method:'POST',headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({message,ids,language:messages.findLast(m=>m.language)?.language}),signal:AbortSignal.timeout(28000)})
+        body:JSON.stringify({message,ids,history,language:messages.findLast(m=>m.language)?.language}),signal:AbortSignal.timeout(28000)})
       if(!res.ok)throw Error(res.status)
       const data=await res.json()
       update(old=>[...old,data])
@@ -45,7 +46,7 @@ export default function Assistant(){
       <div className={s.head}><Sparkles/><div>ShopMix AI<small>{settings.demo?'Demo Mode · Live catalog':'Shopping assistant'}</small></div>
         <button aria-label="Close ShopMix AI" onClick={()=>panel.current.close()}><X size={19}/></button></div>
       <div className={s.thread} ref={thread} role="log" aria-live="polite">
-        <p>What can I help you find? Tell me your budget or compare two products.</p>
+        <p>Hi! I’m ShopMix AI. What’s on your mind?</p>
         {messages.map((m,i)=><div key={i} className={m.user?s.user:s.reply}>
           <p dir="auto" lang={m.language}>{m.text}{m.fallback&&<small>Catalog search · AI temporarily unavailable</small>}</p>
           {m.link&&<a href={m.link}>{m.policyLabel||'Read the full policy'} ↗</a>}
@@ -54,12 +55,12 @@ export default function Assistant(){
             <div>{x.name}<strong>{x.price}</strong><small>{x.category} · <bdi>{x.stock}</bdi></small></div><ArrowUpRight size={15}/>
           </a>)}
         </div>)}
-        {busy&&<small>Checking the store…</small>}
+        {busy&&<small>Thinking…</small>}
       </div>
       <div className={s.prompts}>{[ids.length>1?'Compare first two':'Under $25','Kitchen','Shipping costs','Returns'].map(t=>
         <button disabled={busy} key={t} onClick={()=>send(t)}>{t}</button>)}</div>
       <form className={s.input} onSubmit={e=>{e.preventDefault();send(draft)}}>
-        <input aria-label="Message ShopMix AI" placeholder="Ask about products…" maxLength={350} value={draft} onChange={e=>write(e.target.value)}/>
+        <input aria-label="Message ShopMix AI" placeholder="Write a message…" maxLength={350} value={draft} onChange={e=>write(e.target.value)}/>
         <button aria-label="Send message" disabled={busy||!draft.trim()}><ArrowUp size={19}/></button>
       </form>
       <small className={s.note}>{settings.demo?'Catalog search only.':'Messages may be sent to OpenAI.'} Don’t share private details.</small>

@@ -40,9 +40,9 @@ export async function GET(){
 export async function POST(req){
   try{
     if(req.headers.get('origin')!==new URL(req.url).origin||!req.headers.get('content-type')?.startsWith('application/json'))return json({},403)
-    if(Number(req.headers.get('content-length'))>4096)return json({},413)
+    if(Number(req.headers.get('content-length'))>8192)return json({},413)
     const raw=await req.text()
-    if(raw.length>4096)return json({},413)
+    if(raw.length>8192)return json({},413)
     const input=JSON.parse(raw)
     if(input?.admin===true){
       const prefix=process.env.NODE_ENV==='development'?'sm-':'__Host-sm-'
@@ -58,12 +58,15 @@ export async function POST(req){
     const message=typeof input?.message==='string'?input.message.trim():''
     if(!message||message.length>350)return json({},400)
     const ids=Array.isArray(input.ids)?input.ids.filter(Number.isSafeInteger).slice(0,3):[]
+    const history=Array.isArray(input.history)?input.history.slice(-6)
+      .filter(m=>Array.isArray(m)&&['customer','assistant'].includes(m[0])&&typeof m[1]==='string')
+      .map(([role,text])=>[role,text.slice(0,180)]):[]
     const ip=process.env.VERCEL?req.headers.get('x-vercel-forwarded-for')||req.headers.get('x-real-ip'):'local'
     const visitor=createHash('sha256').update(String(ip)+new Date().toISOString().slice(0,10)).digest('hex')
     const gate=await control({op:'claim',visitor})
     if(gate.status)return json({},gate.status)
     const [rows,stock]=await Promise.all([catalog(),control({op:'stock'})])
-    const result=await answer({message,ids,language:typeof input.language==='string'&&/^[a-z]{2,3}$/.test(input.language)?input.language:''},rows.map(x=>({...x,stock:stock[x.id]})),live?openAI:null)
+    const result=await answer({message,ids,history,language:typeof input.language==='string'&&/^[a-z]{2,3}$/.test(input.language)?input.language:''},rows.map(x=>({...x,stock:stock[x.id]})),live?openAI:null)
     return json({...result,demo:!live||!!result.fallback})
   }catch(e){return json({},e instanceof SyntaxError?400:503)}
 }

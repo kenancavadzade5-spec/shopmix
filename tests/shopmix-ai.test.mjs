@@ -101,3 +101,31 @@ test('Turkish and Azerbaijani switch immediately despite previous language',asyn
   assert.equal(explicitLanguage('25 dollardan ucuz telefon altlığı var?'),'az')
   assert.equal(explicitLanguage('Under $20'),null)
 })
+
+test('standalone greetings are conversational in demo and live without recommendations',async()=>{
+  for(const [message,language] of [['Salam! 😊','az'],['Merhaba','tr'],['Hello','en'],['Привет','ru']]){
+    for(const provider of [null,openAI]){
+      const result=await answer({message},items,provider)
+      assert.equal(result.language,language)
+      assert.equal(result.products.length,0)
+      assert.ok(result.text.endsWith('?'))
+    }
+  }
+})
+test('small talk uses recent conversation but product requests stay catalog-backed',async t=>{
+  const history=[['customer','Salam'],['assistant','Salam! Necəsən?']]
+  const replies=[
+    {language:'az',query:'chat',dialogue:'Yaxşıyam, təşəkkür edirəm!',ids:[]},
+    {language:'en',query:'phone stand',dialogue:'not used',ids:[1]}
+  ]
+  t.mock.method(globalThis,'fetch',async(url,init)=>{
+    assert.deepEqual(JSON.parse(JSON.parse(init.body).input).history,history)
+    return Response.json({output:[{content:[{type:'output_text',text:JSON.stringify(replies.shift())}]}]})
+  })
+  const a=await answer({message:'Yaxşıyam, sən?',history},items,openAI)
+  assert.equal(a.text,'Yaxşıyam, təşəkkür edirəm!')
+  assert.deepEqual(a.products,[])
+  const b=await answer({message:'Hi, I need a phone stand',history},items,openAI)
+  assert.equal(b.products[0].name,'Phone stand')
+  assert.notEqual(b.text,'not used')
+})
