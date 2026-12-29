@@ -19,7 +19,7 @@ export default function ProductTile({item,heart,add,busy}){
   return <article className="tile">
     <a href={'/product/'+encodeURIComponent(item.slug)}>
       <div className="tileImage">
-        <Image src={'/'+item.photo} width={640} height={640} alt="" sizes="(max-width:820px) 46vw, (max-width:1120px) 30vw, 23vw"/>
+        <Image src={'/'+item.photo} width={640} height={640} loading="lazy" alt="" sizes="(max-width:820px) 46vw, (max-width:1120px) 30vw, 23vw"/>
         {item.original_cents>item.cents&&item.currency==='USD'&&<span>Offer</span>}
       </div>
       <div className="caption"><small>{category}</small>

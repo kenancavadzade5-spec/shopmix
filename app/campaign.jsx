@@ -16,7 +16,7 @@ const readings=[
 ].map(([section,title,product,body],i)=>({
  section,title,product,body,images:[...['310','312','203','013','02','021','103'][i]].map(j=>'/editorial/cj'+i+j+'.webp')
 }))
-const departments=readings.slice(0,6).map(({section,images},i)=>[section,images[0],i])
+export const departments=readings.slice(0,6).map(({section,images},i)=>[section,images[0],i])
 const issues=[
  [1,'Decor','Good','company.','frame'],
  [0,'Tech cases','Pocket','order.','wave'],

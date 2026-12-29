@@ -10,7 +10,7 @@ export function Wordmark(){
   </a>
 }
 
-export function StoreHeader({account='/profile',count,saved,search,categories}){
+export function StoreHeader({account='/profile',count,saved,search,categories,openCategories}){
   const path=usePathname()
   const browse=useRef(null)
   return <>
@@ -41,7 +41,7 @@ export function StoreHeader({account='/profile',count,saved,search,categories}){
     </dialog>
     <nav className="pocket" aria-label="Mobile">
       <a href="/" aria-current={path==='/'?'page':undefined}><House/>Home</a>
-      <button onClick={()=>browse.current.showModal()}><LayoutGrid/>Browse</button>
+      <button onClick={openCategories||(()=>browse.current.showModal())}><LayoutGrid/>Browse</button>
       <a href="/cart" aria-current={path==='/cart'?'page':undefined}><ShoppingBag/>Bag {count>0&&'('+count+')'}</a>
       <a href="/profile?orders=1"><Package/>Orders</a>
       <a href={account} aria-current={path===account?'page':undefined}><UserRound/>Account</a>
@@ -50,7 +50,7 @@ export function StoreHeader({account='/profile',count,saved,search,categories}){
 }
 
 export function StoreFooter(){
-  return <footer className="finish">
+  return <footer className="finish" id="storeFooter" tabIndex={-1}>
     <div className="supportRow">
       {[[Truck,'Delivery','Free shipping in the US','/shipping'],[RotateCcw,'Returns','Read the return policy','/refund'],[Package,'Order history','Review your orders','/profile?orders=1'],[Mail,'Contact us','Email ShopMix','mailto:orders@getshopmix.com']].map(([Icon,h,p,url])=>
         <a key={h} href={url}><Icon/><span><b>{h}</b><small>{p}</small></span><ArrowUpRight/></a>)}

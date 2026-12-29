@@ -4,14 +4,19 @@ import {useEffect, useRef, useState} from 'react'
 import Image from 'next/image'
 import {Wordmark} from '../store-frame'
 import {LayoutDashboard,Blocks,PackageOpen,TicketPercent,ReceiptText,Users,ArrowUpRight,RefreshCw,Menu,X,ChevronRight,Search,Plus,PackageCheck,Store} from 'lucide-react'
-const glyphs=[LayoutDashboard,Blocks,PackageOpen,TicketPercent,ReceiptText,Users]
+import {MessagesSquare,ListChecks} from 'lucide-react'
+import Feedback from './feedback'
+import {Truck} from 'lucide-react'
+import Fulfillment from './fulfillment-panel'
+const glyphs=[LayoutDashboard,Blocks,PackageOpen,Truck,TicketPercent,ReceiptText,Users,MessagesSquare,ListChecks]
 import {currencyOf, money, price, usdCents} from '../money.mjs'
 import {orderNumber, statusColor} from '../profile/order-info.mjs'
 import CJ from './cj-panel'
 import Discounts from './discounts'
 import s from './panel.module.css'
 
-const sections = ['Dashboard','Products','CJ','Discounts','Orders','Customers']
+const sections = ['Dashboard','Products','CJ','Fulfillment','Discounts','Orders','Customers','Feedback','Specs']
+const sectionLabel=name=>name==='CJ'?'CJ import':name==='Fulfillment'?'CJ Fulfillment':name
 const statuses = ['Pending confirmation','Confirmed','Processing','Shipped','Out for delivery','Delivered','Cancelled','Returned']
 const date = new Intl.DateTimeFormat('en-GB',{dateStyle:'medium'})
 const messages = {
@@ -28,6 +33,7 @@ async function api(url, options) {
   }
   const data = await res.json()
   if (url.startsWith('?section=discounts') && res.status===404) throw Error('Apply the discounts migration to enable this section.')
+  if (res.status===422 && data.error) throw Error(data.error)
   if (options?.body && JSON.parse(options.body).op==='saveDiscount') {
     if (data.code==='23505') throw Error('This code or product already has a discount. Edit the existing rule.')
     if (data.code==='23514') throw Error('Check the discount, dates, minimum and usage limit.')
@@ -198,11 +204,11 @@ function Editor({item,op,photos,close,saved}) {
   </dialog>
 }
 
-export default function Admin({photos}) {
+export default function Admin({photos,initialSection='Dashboard'}) {
   const [query,setQuery]=useState('')
   const [visibility,setVisibility]=useState('All')
   const drawer=useRef(null)
-  const [section,setSection]=useState('Dashboard')
+  const [section,setSection]=useState(initialSection)
   const [page,setPage]=useState(0)
   const [revision,setRevision]=useState(0)
   const [data,setData]=useState(null)
@@ -248,7 +254,7 @@ export default function Admin({photos}) {
     {sections.map((name,i)=>{
       const Glyph=glyphs[i]
       return <button key={name} aria-pressed={section===name} onClick={()=>go(name)}>
-        <Glyph/>{name==='CJ'?'CJ import':name}
+        <Glyph/>{sectionLabel(name)}
       </button>
     })}
     <a href="/profile"><Users/>My account</a>
@@ -263,13 +269,15 @@ export default function Admin({photos}) {
     <main className={s.layout}>
       <div className={s.adminHead}>
         <button aria-label="Open admin menu" onClick={()=>drawer.current.showModal()}><Menu/></button>
-        <span>Workspace</span><ChevronRight/>{section==='CJ'?'CJ import':section}
+        <span>Workspace</span><ChevronRight/>{sectionLabel(section)}
         <a href="/">View store <ArrowUpRight/></a>
       </div>
       <div className={s.content} key={section}>
         <div className={s.bar}>
-          <h1>{section==='CJ'?'CJ import':section}</h1>
+          <h1>{sectionLabel(section)}</h1>
           <div className={s.actions}>
+            {section!=='Fulfillment'&&<button onClick={()=>go('Fulfillment')}><Truck size={17}/> CJ Fulfillment</button>}
+            {section!=='Feedback'&&<button onClick={()=>go('Feedback')}><MessagesSquare size={17}/> Reviews &amp; feedback</button>}
             <button className={s.light} onClick={()=>go(section,page)}><RefreshCw size={15}/> Refresh</button>
             {section==='Products' && <button onClick={()=>setEditor({op:'create',item:{}})}><Plus/> Add product</button>}
           </div>
@@ -284,6 +292,8 @@ export default function Admin({photos}) {
             <span>{rows.length} shown</span>
           </div>}
           {section==='Dashboard' && <Dashboard data={data} go={go}/>}
+          {section==='Fulfillment'&&<Fulfillment initial={data} api={api}/>}
+          {['Feedback','Specs'].includes(section)&&<Feedback rows={rows} editingSpecs={section==='Specs'} api={api} refresh={()=>go(section,page)}/>}
           {section==='Orders' && <OrderList rows={rows} edit={item=>setEditor({op:'status',item})}/>}
           {section==='Discounts' && <Discounts rows={rows} api={api} refresh={first=>go('Discounts',first?0:page)}/>}
           {section==='CJ' && <CJ rows={rows} api={api} refresh={()=>go('CJ',page)}/>}

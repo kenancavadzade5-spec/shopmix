@@ -20,7 +20,7 @@ function Product({item,currency}) {
   </div>
 }
 
-function Tracking({order}) {
+export function Tracking({order}) {
   const {carrier, number, status, url} = shipment(order.details)
   return <div className={s.tracking}>
     <h4>Delivery tracking</h4>

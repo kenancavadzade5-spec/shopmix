@@ -1,3 +1,7 @@
+.feedback{display:grid;gap:10px;background:white;padding:20px;border:var(--border);border-radius:16px;margin:14px 0;overflow-wrap:anywhere}
+.feedback textarea,.feedback select{display:block;width:100%;padding:10px;border:var(--border);border-radius:9px;margin-top:6px}
+.feedback button{justify-self:start}
+.dispatchGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:14px}
 .admin {
   --border: 1px solid #dfe7f2;
   --blue: #0759d9;

@@ -1,4 +1,4 @@
-// Server-only supplier client. No order or payment endpoints are exposed.
+// Server-only supplier client. Storefront code must never import this module.
 const base = 'https://developers.cjdropshipping.com/api2.0/v1/'
 const identifier = value => typeof value === 'string' && /^[A-Za-z0-9_. -]{1,200}$/.test(value)
 class CJError extends Error {}
@@ -96,7 +96,7 @@ export async function lookup(key,value) {
   return {pid:row.pid,name:row.productNameEn || row.productSku,category:row.categoryName || '',images,variants}
 }
 
-async function inventory(vid,origin,pid) {
+export async function inventory(vid,origin,pid) {
   requireValue(identifier(vid) && /^[A-Z]{2}$/.test(origin),'Invalid warehouse origin.')
   const access=await token()
   let rows
@@ -119,13 +119,10 @@ async function inventory(vid,origin,pid) {
   return stock
 }
 
-export async function quote(vid,origin,zip,pid) {
-  requireValue(/^\d{5}$/.test(zip),'Enter a US ZIP code.')
-  const stock=await inventory(vid,origin,pid)
-  if (!stock) return {stock,methods:[]}
+export async function freight(origin,zip,products) {
   const access=await token()
   const rates=await call('logistic/freightCalculate',access,{
-    startCountryCode:origin,endCountryCode:'US',zip,products:[{vid,quantity:1}]
+    startCountryCode:origin,endCountryCode:'US',zip,products
   })
   requireValue(Array.isArray(rates),'CJ freight is unavailable.')
   const methods=rates.filter(rate=>typeof rate?.logisticName==='string' && rate.logisticName.trim()).map(rate=>{
@@ -136,7 +133,28 @@ export async function quote(vid,origin,zip,pid) {
     }
     return {carrier:rate.logisticName,shipping,days:rate.logisticAging}
   }).filter(m=>m.carrier && m.shipping!==null).sort((a,b)=>a.shipping-b.shipping)
-  return {stock,methods}
+  return methods
+}
+
+export async function quote(vid,origin,zip,pid) {
+  requireValue(/^\d{5}$/.test(zip),'Enter a US ZIP code.')
+  const stock=await inventory(vid,origin,pid)
+  return {stock,methods:stock?await freight(origin,zip,[{vid,quantity:1}]):[]}
+}
+
+export async function wallet() {
+  const {amount}=await call('shopping/pay/getBalance',await token())
+  requireValue(/^\d+(\.\d+)?$/.test(String(amount))&&Number.isFinite(Number(amount)),'Invalid CJ balance.')
+  return {amount:String(amount),currency:'USD',checkedAt:new Date().toISOString()}
+}
+
+export async function cjDetail(orderId) {
+  return call('shopping/order/getOrderDetail?'+new URLSearchParams({orderId}),await token())
+}
+
+export async function createUnpaidOrder(body) {
+  requireValue(process.env.CJ_FULFILLMENT_LIVE==='true' && body.payType===3,'Live fulfillment disabled.')
+  return call('shopping/order/createOrderV2',await token(),body,false)
 }
 
 export async function cjRequest(input,save) {
@@ -147,10 +165,29 @@ export async function cjRequest(input,save) {
     if (input.op==='cjSync' || input.op==='cjUnpublish') {
       const sync=input.op==='cjSync'
       stage='inventory'
-      const stock=sync ? await inventory(vid,origin) : undefined
+      if (!sync) {
+        stage='database save'
+        return await save({op:'unpublish',vid,origin,version:input.version})
+      }
+      requireValue(identifier(input.pid) && /^\d{5}$/.test(zip) && identifier(input.carrier),
+        'Refresh this CJ product before syncing stock and cost.')
+      const product=await lookup('pid',input.pid)
+      const variant=product.variants.find(item=>item.vid===vid)
+      requireValue(variant && variant.sku===input.sku && variant.cost!==null,
+        'CJ variant or supplier price changed. Review the product before syncing.')
+      stage='stock and shipping'
+      const {stock,methods}=await quote(vid,origin,zip,product.pid)
+      if (!stock) {
+        stage='database save'
+        return await save({op:'sync',vid,origin,version:input.version,stock:0})
+      }
+      const method=methods.find(item=>item.carrier===input.carrier)
+      requireValue(method,'The saved shipping method is no longer available. Review rates before syncing.')
       stage='database save'
-      return await save({op:sync?'sync':'unpublish',vid,origin,version:input.version,
-        stock})
+      return await save({op:'save',pid:product.pid,vid,sku:variant.sku,variant:variant.label,
+        photo:input.photo,name:input.name,category:input.category,cents:input.cents,
+        published:input.published===true,origin,zip,stock,cost:variant.cost,
+        shipping:method.shipping,carrier:method.carrier,version:input.version})
     }
     if (input.op==='cjQuote') stage='stock and shipping'
     if (input.op==='cjQuote') return Response.json(await quote(vid,origin,zip))

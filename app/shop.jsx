@@ -1,13 +1,16 @@
 'use client'
-import {useState,useEffect,useRef} from 'react'
+import {CategoryMenu,CategoryList} from './category-menu'
+import {useState,useEffect,useRef,useMemo} from 'react'
 import {Favorites,useWishlist} from './wishlist-ui'
 import {ShoppingCart,useCart} from './cart-ui'
 import Image from 'next/image'
 import {StoreHeader,StoreFooter} from './store-frame'
-import {Campaign,PreviewDepartments,StoryDialog} from './campaign'
+import {Campaign,PreviewDepartments,StoryDialog,departments} from './campaign'
 import ProductTile,{itemLabel} from './product-tile'
 import {ArrowUpRight,ArrowRight,Minus,Plus,X,Search,SlidersHorizontal,LayoutGrid,List,Truck,RotateCcw,ZoomIn} from 'lucide-react'
 import ProductPrice from './product-price'
+import SearchPreview from './search-preview'
+import Community,{Summary,Specifications,useCommunity} from './community'
 const imageSizes={
  product:'(max-width: 820px) 90vw, 52vw',
  category:'(max-width: 820px) 42vw, 24vw',
@@ -18,14 +21,34 @@ function photo(file,alt='',slot='thumb'){
  return <Image src={'/'+file} alt={alt} width={680} height={480} sizes={imageSizes[slot]}
    preload={main} fetchPriority={main?'high':'auto'} loading={main?undefined:'lazy'}/>
 }
-export default function Shop({items,p,wishlist=false,cartPage=false}){
+const PAGE_SIZE=4
+
+export default function Shop({items:source,p,wishlist=false,cartPage=false}){
+ const items=useMemo(()=>Array.from(new Map(source.map(item=>[item.id,item])).values())
+   .map(item=>item.category?.split(' > ').includes('Kitchen, Dining & Bar')?{...item,category:'Kitchen'}:item),[source])
  const [focus,setFocus]=useState(0)
  const label=p&&itemLabel(p)
+ const community=useCommunity(p?.id)
  const moreItems=p?items.filter(x=>x.id!==p.id).sort((a,b)=>Number(b.category===p.category)-Number(a.category===p.category)):[]
  const [qty,Q]=useState(1),[query,S]=useState(''),[open,O]=useState(false),[panel,P]=useState(''),[filter,F]=useState('')
  const dialog=useRef(null)
  const [story,read]=useState(null)
- const [limit,more]=useState(8)
+ const [limit,setLimit]=useState(PAGE_SIZE)
+ const sentinel=useRef(null)
+ const hasMore=items.length>limit
+ useEffect(()=>{
+   const node=sentinel.current
+   if(!node)return
+   let previousY=window.scrollY
+   function revealMore(){
+     const down=window.scrollY>previousY
+     previousY=window.scrollY
+     if(!down||document.activeElement?.closest('#storeFooter'))return
+     if(node.getBoundingClientRect().top<=window.innerHeight+80)setLimit(limit+PAGE_SIZE)
+   }
+   window.addEventListener('scroll',revealMore,{passive:true})
+   return ()=>window.removeEventListener('scroll',revealMore)
+ },[limit,items.length,p,wishlist,cartPage])
  function openStory(i){dialog.current.close();read(i)}
  const [listMode,setListMode]=useState(false)
  const [department,setDepartment]=useState('')
@@ -42,11 +65,22 @@ export default function Shop({items,p,wishlist=false,cartPage=false}){
  const {count,add,busy}=basket
  function cards(title,list,id){
    return list.length>0&&<section id={id}>
-     <div className="lineTitle"><h2>{title}</h2>{id==='featured'&&<button onClick={()=>search('')}>View all <ArrowUpRight size={16}/></button>}</div>
+     <div className="lineTitle"><h2>{title}</h2>{id==='featured'&&hasMore&&<a href="#storeFooter" onClick={()=>document.getElementById('storeFooter').focus({preventScroll:true})}>Skip to footer</a>}{id==='featured'&&<button onClick={()=>search('')}>View all <ArrowUpRight size={16}/></button>}</div>
      <div className="tiles">{list.map(x=><ProductTile key={x.id} item={x} {...{heart,add,busy}}/>)}</div>
    </section>
  }
- const cats=[...new Set(items.map(x=>x.category))]
+ const entries=useMemo(()=>{
+   const groups=new Map()
+   for(const item of items)if(item.category&&!groups.has(item.category))groups.set(item.category,'/'+item.photo)
+   return groups.size?[...groups]:departments
+ },[items])
+ const cats=items.length?entries.map(([name])=>name):[]
+ function selectCategory([name,,storyId]){
+   if(storyId!==undefined)return openStory(storyId)
+   search('')
+   setDepartment(name)
+   dialog.current.scrollTop=0
+ }
  const categories=cats.length?<div className="departments">{cats.map(c=>
    <button key={c} onClick={()=>{search("");setDepartment(c)}}>{photo(items.find(x=>x.category===c).photo,'','category')}<span>{c}<ArrowUpRight size={18}/></span></button>
  )}</div>:<PreviewDepartments onRead={openStory}/>
@@ -68,12 +102,12 @@ export default function Shop({items,p,wishlist=false,cartPage=false}){
    return ()=>controller.abort()
  },[mode])
  const searchForm=<form onSubmit={e=>{e.preventDefault();search(query)}} onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))O(false)}} onKeyDown={e=>{if(e.key==='Escape')O(false)}}>
- <input aria-label="Search products" type="search" placeholder="Search products and departments" value={query} onFocus={()=>O(true)} onChange={e=>{S(e.target.value);O(true)}}/>
+ <input aria-label="Search products" type="search" placeholder="Search products and departments" value={query} onFocus={()=>O(true)} onClick={()=>O(true)} onChange={e=>{S(e.target.value);O(true)}}/>
  <button aria-label="Search"><Search/></button>
- {open&&<div className="results"><b>{items.length?'Matching products':'Collection preview'}</b>{matches(query).slice(0,3).map(x=><a key={x.id} href={'/product/'+encodeURIComponent(x.slug)}>{photo(x.photo)}{x.name} · <ProductPrice item={x}/></a>)}{items.length?<button>View all search results →</button>:<button type="button" onClick={()=>show('Categories')}>Explore departments →</button>}</div>}</form>
+ {open&&<SearchPreview items={items} matches={matches(query)} term={query.trim()} browse={()=>{O(false);show('Categories')}}/>}</form>
  return <>
  <StoreHeader account={signedIn?'/profile':'/login'} search={searchForm} count={count} saved={saved.length}
-   categories={<button onClick={()=>show('Categories')}>Categories</button>}/>
+   categories={<CategoryMenu entries={entries} items={items} select={selectCategory}/>} openCategories={()=>show('Categories')}/>
  <main className={'storeMain'+(!cartPage&&!wishlist&&!p?' front':'')}>
  {error&&<div className="wishError" role="alert">{error} <button onClick={()=>location.reload()}>Retry</button></div>}
  {!cartPage&&basket.error&&<div role="alert" className="wishError">{basket.error} <a href="/cart">View cart</a></div>}
@@ -85,6 +119,7 @@ export default function Shop({items,p,wishlist=false,cartPage=false}){
  <section className="productCopy">
    <div className="lineTitle"><span className="eyebrow">{label.category}</span>{heart(p)}</div>
    <h1>{label.headline}</h1>
+   <Summary model={community}/>
    {label.subtitle&&<p className="specLine">{label.subtitle}</p>}
    {label.option&&<div className="optionLine">Selected option <b>{label.option}</b></div>}
    <div className="priceLine"><h2><ProductPrice item={p}/></h2>{typeof p.in_stock==='boolean'&&<small>{p.in_stock?'In stock':'Out of stock'}</small>}</div>
@@ -102,16 +137,14 @@ export default function Shop({items,p,wishlist=false,cartPage=false}){
      <small>Checkout is paused. You can still save items.</small>
    </div>
    <div className="productHelp"><a href="/shipping"><Truck/> US delivery</a><a href="/refund"><RotateCcw/> Returns</a></div>
-   <details open><summary>Features</summary>
-     <dl className="specs">{[['Category',label.category],['Option',label.option],['Details',label.subtitle||label.headline]].map(([key,value])=>value&&<div key={key}><dt>{key}</dt><dd>{value}</dd></div>)}</dl>
-   </details>
-   <details open><summary>Shipping &amp; delivery</summary>
+   {p.description&&<p className="smDescription">{p.description}</p>}
+   <Specifications item={p} label={label} extra={community.data?.specs}/>
+   <details><summary>Shipping &amp; delivery</summary>
      <p>Orders are paused while we verify US delivery routes. Standard shipping is included for eligible USD items. Timing depends on the warehouse, carrier and ZIP code.</p>
      <a href="/shipping">Delivery policy →</a>
    </details>
-   {p.description&&<details open><summary>About this item</summary><p>{p.description}</p></details>}
-   {moreItems.length>0&&<div className="also"><b>Discover more</b>{moreItems.slice(0,3).map(item=><a key={item.id} href={'/product/'+encodeURIComponent(item.slug)} title={item.name}>{photo(item.photo,item.name,'thumb')}</a>)}</div>}
  </section></div>
+ <Community model={community} product={p.id} signedIn={signedIn}/>
  {cards('You may also like',moreItems.slice(0,4),'related')}</>:<>
    <Campaign items={items} onRead={openStory}/>
    <section id="departments">
@@ -122,7 +155,9 @@ export default function Shop({items,p,wishlist=false,cartPage=false}){
    </section>
    {items.length?<>
      {cards('The selection',items.slice(0,limit),'featured')}
-     {items.length>limit&&<button className="moreItems" onClick={()=>more(n=>n+8)}>Show more</button>}
+     {hasMore&&<div className="catalogEnd">
+       <button type="button" ref={sentinel} onClick={()=>setLimit(limit+PAGE_SIZE)}>Show more</button>
+     </div>}
    </>:null}
    {!items.length&&<section className="opening" id="featured">
      <div><h2>Our store is in preview</h2><p>New orders are paused. You can still review your order history.</p></div>
@@ -135,12 +170,12 @@ export default function Shop({items,p,wishlist=false,cartPage=false}){
  <dialog className="storeDialog" ref={dialog} onClose={()=>P('')}>
    <div className="lineTitle"><h2>{panel}</h2><button className="round" onClick={()=>dialog.current.close()} aria-label="Close"><X/></button></div>
    {panel==='Image'&&p&&<Image src={'/'+p.photo} alt={p.name} width={1200} height={1200}/>}
-   {panel==='Categories'&&categories}
+   {panel==='Categories'&&<CategoryList entries={entries} items={items} select={selectCategory} focus/>}
    {panel==='Search results'&&<>
-     <form className="searchAgain" onSubmit={e=>{e.preventDefault();search(query)}}>
+     {(!department||filter!=='All products')&&<form className="searchAgain" onSubmit={e=>{e.preventDefault();search(query)}}>
        <input aria-label="Search again" type="search" value={query} onChange={e=>S(e.target.value)}/>
        <button><Search/>Search</button>
-     </form>
+     </form>}
      {items.length>0&&<div className="filterBar">
        <SlidersHorizontal/>
        <select aria-label="Filter department" value={department} onChange={e=>setDepartment(e.target.value)}>

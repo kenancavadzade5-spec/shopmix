@@ -6,7 +6,7 @@ import { redirect } from "next/navigation";
 export const metadata=pageMetadata('/login')
 export default async function Login({ searchParams }) {
   const params = await searchParams;
-  const next = ["checkout", "payment", "cart", "admin"].includes(params.next) ? params.next : "";
+  const next = ["checkout", "payment", "cart", "admin", "feedback", "fulfillment"].includes(params.next) ? params.next : "";
   const jar = await cookies();
   if (
     !params.info &&
@@ -15,7 +15,7 @@ export default async function Login({ searchParams }) {
       process.env.NODE_ENV === "development" ? "sm-access" : "__Host-sm-access",
     )
   )
-    redirect(next === "admin" ? "/admin" : next ? "/" + next + "?resume=1" : "/profile");
+    redirect(["feedback","fulfillment"].includes(next) ? "/admin?section="+next : next === "admin" ? "/admin" : next ? "/" + next + "?resume=1" : "/profile");
   return (
     <><StoreHeader account="/login"/><main className="storeMain">
       <Feature image="036613ce6d4bc58a" tag="YOUR SHOPMIX" title="Welcome back.">

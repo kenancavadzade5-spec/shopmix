@@ -169,6 +169,20 @@ const [reviewed]=await cj({op:'list'})
 await cj({op:'sync',origin:'CN',vid:'variant',version:reviewed.version,stock:0})
 assert.equal((await cj({op:'list'}))[0].published,false)
 console.log('PASS: CJ permissions, private cost, shipping, profit, stock limits and duplicate prevention')
+await db.exec("set role authenticated; set test.uid='"+admin+"'")
+await assert.rejects(db.query("select public.shopmix_cj_auto_sync('{\"op\":\"list\"}'::jsonb)"),{code:'42501'})
+await db.exec("reset role; set role service_role")
+const autoRows=(await db.query("select public.shopmix_cj_auto_sync('{\"op\":\"list\"}'::jsonb) as data")).rows[0].data
+assert.equal(autoRows.length,1)
+assert.equal(autoRows[0].cents,2000)
+const autoSync=(await db.query(`select public.shopmix_cj_auto_sync($1::jsonb) as data`,[
+  JSON.stringify({op:'sync',vid:'variant',origin:'CN',version:autoRows[0].version,stock:7,cost:1100,shipping:575,carrier:'Current route'})
+])).rows[0].data
+assert.equal(autoSync.stock,7)
+await db.exec('reset role')
+assert.deepEqual((await db.query('select cents,published from public.products where id=$1',[imported.id])).rows[0],
+  {cents:2000,published:false})
+console.log('PASS: scheduled CJ service-role sync updates sourcing fields only')
 const discount = async payload => (await db.query('select public.shopmix_discounts($1::jsonb) as data',[JSON.stringify(payload)])).rows[0].data
 const listDiscounts=()=>discount({op:'discounts'})
 const catalogPrice=async()=> (await db.query('select * from public.shopmix_catalog() where id=1')).rows[0]
@@ -220,8 +234,10 @@ console.log('PASS: sales and codes, schedule, minimum, global usage, stale edits
 // All queue checks use this in-memory database; no message transport is started.
 const claim=async()=> (await db.query('select public.shopmix_claim_email() as job')).rows[0].job
 const acknowledge=async ticket=>(await db.query("select public.shopmix_finish_email($1,'local-id',null,false) as ok",[ticket])).rows[0].ok
+await db.exec('set role authenticated')
 await assert.rejects(claim(),{code:'42501'})
 await assert.rejects(db.query('select * from shopmix_private.order_emails'),{code:'42501'})
+await db.exec('reset role')
 await db.exec('set role anon')
 await assert.rejects(claim(),{code:'42501'})
 await db.exec('reset role')

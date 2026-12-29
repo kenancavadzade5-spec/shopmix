@@ -367,4 +367,12 @@ test("admin login resumes the panel and requires a separate permission check",as
   assert.equal((await check()).status,503)
   status=200
   assert.equal((await check()).headers.get("location"),origin+"/admin")
+  const feedback=await call("google","GET",{},origin,"next=feedback")
+  const returned=await call("callback","GET",feedback.jar)
+  assert.equal(returned.headers.get("location"),origin+"/admin?section=feedback")
+  const refreshed=await call("admin","GET",returned.jar,origin,"enter=1&next=feedback")
+  assert.equal(refreshed.headers.get("location"),origin+"/admin?section=feedback")
+  const fulfillment=await call("google","GET",{},origin,"next=fulfillment")
+  const landing=await call("callback","GET",fulfillment.jar)
+  assert.equal(landing.headers.get("location"),origin+"/admin?section=fulfillment")
 })

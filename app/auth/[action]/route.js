@@ -1,4 +1,4 @@
-import { adminRPC } from "../../admin/rpc.mjs";
+import { adminRPC, supabaseRequest } from "../../admin/rpc.mjs";
 import { readProfile } from "../../profile/read.mjs";
 import { NextResponse } from "next/server";
 import { randomBytes, createHash } from "node:crypto";
@@ -13,9 +13,10 @@ const site = new URL(development ? "http://localhost:" + (process.env.PORT || "3
 if (!development && !site.startsWith("https://")) throw Error("SITE_URL must use HTTPS");
 
 function destination(value) {
-  return ["checkout", "payment", "cart", "admin"].includes(value) ? value : "profile";
+  return ["checkout", "payment", "cart", "admin", "feedback", "fulfillment"].includes(value) ? value : "profile";
 }
 function resume(step) {
+  if (["feedback","fulfillment"].includes(step)) return "/admin?section="+step;
   if (step === "admin") return "/admin";
   return step === "profile" ? "/profile" : "/" + step + "?resume=1";
 }
@@ -150,14 +151,34 @@ async function handle(req, { params }) {
   const wishlist = action === "wishlist";
   const id = req.nextUrl.searchParams.get("product");
   const cart = action === "cart";
+  const community = action === "community";
   const admin = action === "admin";
   const enter = admin && method === "GET" && req.nextUrl.searchParams.has("enter");
+  const next = req.nextUrl.searchParams.get("next");
+  const adminStep = ["feedback","fulfillment"].includes(next) ? next : "admin";
   let payload;
-  if (admin) {
+  if (community) {
+    if (method === "GET") {
+      const kind = req.nextUrl.searchParams.get("kind");
+      const page = req.nextUrl.searchParams.get("page") || "0";
+      if (!["review","question"].includes(kind) || !/^\d{1,6}$/.test(page) || !/^\d{1,9}$/.test(id)) return reply(400);
+      const response = await fetch("https://vcgtmonpbeleckvpszjd.supabase.co/rest/v1/rpc/shopmix_community", {
+        method:"POST",headers:{apikey,"Content-Type":"application/json"},cache:"no-store",
+        body:JSON.stringify({payload:{op:"read",product:Number(id),kind,page:Number(page)}}),signal:AbortSignal.timeout(8000)
+      });
+      return response.ok ? reply(200, await response.json()) : reply(503);
+    }
+    if (method !== "POST" || req.headers.get("content-type") !== "application/json") return reply(400);
+    if (Number(req.headers.get("content-length")) > 130000) return reply(413);
+    const raw = await req.text();
+    if (raw.length > 130000) return reply(413);
+    try { payload = JSON.parse(raw); } catch { return reply(400); }
+    if (!["mine","submit"].includes(payload?.op)) return reply(400);
+  } else if (admin) {
     if (method === "GET") {
       const op = req.nextUrl.searchParams.get("section") || "dashboard";
       const page = req.nextUrl.searchParams.get("page") || "0";
-      if (!["dashboard","products","orders","customers","cj","discounts"].includes(op) || !/^\d{1,6}$/.test(page))
+      if (!["dashboard","products","orders","customers","cj","discounts","feedback","specs","fulfillment"].includes(op) || !/^\d{1,6}$/.test(page))
         return reply(400);
       payload = enter ? {op:"check"} : {op, page:Number(page)};
     } else if (method === "POST") {
@@ -166,7 +187,7 @@ async function handle(req, { params }) {
       const raw = await req.text();
       if (raw.length > 4096) return reply(413);
       try { payload = JSON.parse(raw); } catch { return reply(400); }
-      if (!["create","update","delete","status","cjLookup","cjQuote","cjRates","cjImport","cjSync","cjUnpublish","saveDiscount","deleteDiscount"].includes(payload?.op)) return reply(400);
+      if (!["cjTest","cjWallet","cjApprove","cjReconcile","cjStrategy","moderate","saveSpecs","create","update","delete","status","cjLookup","cjQuote","cjRates","cjImport","cjSync","cjUnpublish","saveDiscount","deleteDiscount"].includes(payload?.op)) return reply(400);
     } else return reply(405);
   } else if (cart) {
     if (method === "GET") {
@@ -207,7 +228,7 @@ async function handle(req, { params }) {
     access = session?.access_token;
   }
   if (!access) await renew();
-  if (!access) return clear(enter ? redirect("/login?next=admin") : reply(401));
+  if (!access) return clear(enter ? redirect("/login?next="+adminStep) : reply(401));
   function wishlistRequest() {
     const query = method === "GET" ? "?select=product_id&order=created_at.desc,product_id.desc"
       : method === "DELETE" ? "?product_id=eq." + id : "";
@@ -221,7 +242,8 @@ async function handle(req, { params }) {
       body: method === "POST" ? JSON.stringify({ product_id: Number(id) }) : undefined,
     });
   }
-  const request = () => admin ? adminRPC(access, payload) : cart ? fetch("https://vcgtmonpbeleckvpszjd.supabase.co/rest/v1/rpc/shopmix_cart", {
+  const request = () => community ? supabaseRequest(access,"rest/v1/rpc/shopmix_community",{payload}) :
+    admin ? adminRPC(access, payload) : cart ? fetch("https://vcgtmonpbeleckvpszjd.supabase.co/rest/v1/rpc/shopmix_cart", {
     method: "POST", cache: "no-store", redirect: "error",
     headers: { apikey, Authorization: "Bearer " + access, "Content-Type": "application/json" },
     body: JSON.stringify({ payload }), signal: AbortSignal.timeout(12000),
@@ -243,13 +265,13 @@ async function handle(req, { params }) {
     await renew();
     if (access) remote = await request();
   }
-  if (remote.status === 401) return clear(enter ? redirect("/login?next=admin") : reply(401));
+  if (remote.status === 401) return clear(enter ? redirect("/login?next="+adminStep) : reply(401));
   if (admin) {
     let result;
     if (enter && !remote.ok && remote.status !== 403) result = reply(503);
     else if (remote.ok) {
       const data = await remote.json();
-      result = enter ? (data?.allowed === true ? redirect("/admin") : reply(403)) : reply(200, data);
+      result = enter ? (data?.allowed === true ? redirect(resume(adminStep)) : reply(403)) : reply(200, data);
     } else {
       const {code,error} = await remote.json().catch(()=>({}));
       result = reply(remote.status, {error: remote.status===422 && payload.op.startsWith("cj") ? error : undefined, code: ["23503","23505","23514","PT409"].includes(code) ? code : undefined});
