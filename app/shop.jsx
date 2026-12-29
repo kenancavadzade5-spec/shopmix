@@ -38,16 +38,21 @@ export default function Shop({items:source,p,wishlist=false,cartPage=false}){
  const hasMore=items.length>limit
  useEffect(()=>{
    const node=sentinel.current
-   if(!node)return
-   let previousY=window.scrollY
-   function revealMore(){
-     const down=window.scrollY>previousY
-     previousY=window.scrollY
-     if(!down||document.activeElement?.closest('#storeFooter'))return
-     if(node.getBoundingClientRect().top<=window.innerHeight+80)setLimit(limit+PAGE_SIZE)
+   if(!node||!window.IntersectionObserver)return
+   const observer=new IntersectionObserver(([entry])=>{
+     if(!entry.isIntersecting||document.activeElement?.closest('#storeFooter'))return
+     observer.disconnect()
+     setLimit(current=>current===limit?current+PAGE_SIZE:current)
+   },{rootMargin:'0px 0px 280px 0px'})
+   function start(){
+     observer.observe(node)
    }
-   window.addEventListener('scroll',revealMore,{passive:true})
-   return ()=>window.removeEventListener('scroll',revealMore)
+   if(window.scrollY>0||limit>PAGE_SIZE)start()
+   else window.addEventListener('scroll',start,{passive:true,once:true})
+   return ()=>{
+     window.removeEventListener('scroll',start)
+     observer.disconnect()
+   }
  },[limit,items.length,p,wishlist,cartPage])
  function openStory(i){dialog.current.close();read(i)}
  const [listMode,setListMode]=useState(false)
@@ -158,7 +163,8 @@ export default function Shop({items:source,p,wishlist=false,cartPage=false}){
    {items.length?<>
      {cards('The selection',items.slice(0,limit),'featured')}
      {hasMore&&<div className="catalogEnd">
-       <button type="button" ref={sentinel} onClick={()=>setLimit(limit+PAGE_SIZE)}>Show more</button>
+       <span className="catalogTrigger" ref={sentinel} aria-hidden="true"/>
+       <button type="button" onClick={()=>setLimit(limit+PAGE_SIZE)}>Show more</button>
      </div>}
    </>:null}
    {!items.length&&<section className="opening" id="featured">

@@ -342,28 +342,31 @@ body{font-size:14px}h1,.cartSpace h1{font-size:25px}h2,.opening h2,.guideShelf h
 .homeGrid .tileActions strong{font-size:15px}
 .homeGrid .tileActions button{padding:9px}
 .homeGrid .tileActions button span{display:none}
-.homeGrid .catalogEnd{padding:0 0 10px}
+.homeGrid .catalogEnd{position:relative;overflow-anchor:none;padding:0 0 10px}
+.catalogTrigger{position:absolute;top:0;left:0;width:100%;height:1px;pointer-events:none}
+.homeGrid .tile:hover{transform:none}
 .giftDuo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .giftBanner{
  position:relative;isolation:isolate;display:flex;flex-direction:column;align-items:center;
  overflow:hidden;text-align:center;border-radius:18px;padding:28px 0 22px;
- color:white;background:radial-gradient(ellipse at 50% 8%,#142b50,transparent 50%),linear-gradient(#030a17 60%,#0f2241);
- box-shadow:0 8px 22px #0a1c3a12;gap:15px
+ --giftAccent:#6246b8;color:var(--ink);background:linear-gradient(155deg,#e3dcff,#f0f1fe 42%,#eff1ff 66%,#e7e2ff);
+ gap:14px
 }
-.giftBanner:hover{color:white;text-decoration:none}
-.giftBanner:before{content:"";position:absolute;inset:7px;border:1px solid #eacd8c66;border-radius:13px;pointer-events:none}
+.giftBanner:last-child{--giftAccent:var(--action);background:linear-gradient(155deg,#dce9ff,#eef1ff 42%,#eef3ff 66%,#ddeaff)}
+.giftBanner:hover{color:var(--ink);text-decoration:none}
 .giftBrand,.giftCta{display:inline-flex;align-items:center;justify-content:center;gap:8px}
 .giftBrand{font-weight:800;font-size:16px;letter-spacing:-.05em}
-.giftBrand i{width:4px;height:19px;background:#ffdf9f;transform:skew(-15deg);border-radius:5px;box-shadow:-6px 3px 0 -0.4px #d79f54,6px 1px 0 -1px #fff1c6;margin-right:4px}
-.giftBanner strong{font:normal clamp(25px,2.25vw,36px)/1.04 Georgia,serif;letter-spacing:-.045em}
-.giftBanner em{display:block;color:#ffdc95;font-size:1.32em}
+.giftBrand i{width:4px;height:19px;background:var(--action);transform:skew(-15deg);border-radius:5px;box-shadow:-6px 3px 0 -.4px var(--action),6px 1px 0 -1px #937bfc;margin-right:4px}
+.giftBanner strong{font-size:clamp(24px,2.15vw,34px);line-height:1.06;font-weight:750;letter-spacing:-.055em}
+.giftBanner em{display:block;color:var(--giftAccent);font-style:normal;font-size:1.2em}
 .giftArt{display:block;width:100%;aspect-ratio:1;background:url('/editorial/new-year-2027.webp') left center/200% 100% no-repeat;mask-image:linear-gradient(transparent,#000 11% 88%,transparent);transition:transform .8s ease}
 .giftBanner:last-child .giftArt{background-position:right center}
 .giftBanner:hover .giftArt{transform:scale(1.045)}
 .giftName{font-size:13px;padding:0 12px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.7em;text-wrap:balance}
-.giftCta{font-size:13px;font-weight:750;background:linear-gradient(105deg,#e7b66a,#fff0c6 50%,#ecbe79);color:#071531;border-radius:40px;padding:11px 18px}
-.giftBanner>.lucide-snowflake{position:absolute;width:16px;top:9%;left:9%;color:#ffdf9b;opacity:.7;transform:rotate(12deg)}
-.giftBanner>.lucide-snowflake:last-child{top:29%;left:auto;right:7%;width:13px;color:white}
+.giftCta{font-size:13px;font-weight:650;background:var(--ink);color:white;border-radius:10px;padding:11px 18px;transition:background .25s}
+.giftBanner:hover .giftCta{background:var(--giftAccent)}
+.giftBanner>.lucide-snowflake{position:absolute;width:17px;top:7%;left:8%;color:var(--giftAccent);opacity:.46;transform:rotate(12deg)}
+.giftBanner>.lucide-snowflake:last-child{top:24%;left:auto;right:7%;width:14px}
 @media(min-width:1100px){
  .front.storeMain{width:min(1380px,96%)}
  .homeGrid:has(.giftDuo){grid-template-columns:minmax(0,1fr) min(66%,870px) minmax(0,1fr);column-gap:clamp(14px,1.45vw,22px)}
