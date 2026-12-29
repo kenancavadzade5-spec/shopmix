@@ -1,8 +1,8 @@
 ﻿'use client'
 
-import {useRef,useState} from 'react'
+import {useEffect,useRef,useState} from 'react'
 import Image from 'next/image'
-import {ArrowLeft,ArrowRight,ArrowUpRight,X,BookOpen} from 'lucide-react'
+import {ArrowLeft,ArrowRight,ArrowUpRight,X,BookOpen,Pause,Play,Snowflake} from 'lucide-react'
 
 
 const readings=[
@@ -50,27 +50,65 @@ export function PreviewDepartments({onRead}){
     </button>)}</div>
 }
 
+export function NewYearPicks({items}){
+  const choices=items.filter(p=>p.slug&&p.photo&&p.currency==='USD'&&p.in_stock!==false)
+  const watch=choices.find(p=>/wristwatch/i.test(p.name))||choices[0]
+  const bracelet=choices.find(p=>/bracelet/i.test(p.name)&&p!==watch)||choices.find(p=>p!==watch)
+  if(!watch||!bracelet)return null
+  return <div className="giftDuo">
+    {[watch,bracelet].map((item,i)=>
+      <a key={item.id} className="giftBanner" href={'/product/'+encodeURIComponent(item.slug)} title={item.name}>
+        <span className="giftBrand"><i aria-hidden="true"/>ShopMix</span>
+        <strong>{i?'Discover':'New Year'} <em>{i?'2027':'Picks'}</em></strong>
+        <span className="giftArt" aria-hidden="true"/>
+        <span className="giftName">{item.name.split(/,| · /)[0]}</span>
+        <span className="giftCta">Shop Now <ArrowRight size={16}/></span>
+        <Snowflake aria-hidden="true"/><Snowflake aria-hidden="true"/>
+      </a>)}
+  </div>
+}
+
 export function Campaign({onRead,items}){
   const [index,setIndex]=useState(0)
+  const [hover,setHover]=useState(false)
+  const [paused,setPaused]=useState(false)
+  const [touching,setTouching]=useState(false)
+  const [hidden,setHidden]=useState(false)
   const start=useRef()
   const live=items.filter(p=>p.photo&&p.slug&&p.currency==='USD').slice(0,4)
   const slides=live.length?live.map((p,i)=>[i,p.category?.split(' > ').at(-1)||'Collection','In the','spotlight.',issues[i][4],p.name,'/'+p.photo]):
     issues.map(row=>[...row,readings[row[0]].product,readings[row[0]].images[0]])
-  const [id,category,first,last,img,description,src]=slides[index%slides.length]
+  const [id,category,first,last,img,description]=slides[index%slides.length]
   const visit=k=>live.length?location.assign('/product/'+encodeURIComponent(live[k].slug)):onRead(k)
   const step=n=>setIndex(i=>(i+n+slides.length)%slides.length)
+  const stopped=hover||paused||touching||hidden||slides.length<2
+  useEffect(()=>{
+    const visibility=()=>setHidden(document.hidden)
+    visibility()
+    document.addEventListener('visibilitychange',visibility)
+    return ()=>document.removeEventListener('visibilitychange',visibility)
+  },[])
+  useEffect(()=>{
+    if(stopped)return
+    const timer=setTimeout(()=>setIndex(i=>(i+1)%slides.length),3000)
+    return ()=>clearTimeout(timer)
+  },[index,stopped,slides.length])
   return <div className="mosaic">
     <section className={'lead '+img} aria-roledescription="carousel" aria-label="Featured products"
+      onPointerEnter={e=>{if(e.pointerType==='mouse')setHover(true)}}
+      onPointerLeave={()=>setHover(false)}
       onKeyDown={e=>{if(e.key==='ArrowRight')step(1);if(e.key==='ArrowLeft')step(-1)}}
-      onTouchStart={e=>{start.current=e.touches[0]}}
+      onTouchStart={e=>{setTouching(true);start.current=e.touches.length===1?e.touches[0]:null}}
+      onTouchCancel={()=>{start.current=null;setTouching(false)}}
       onTouchEnd={e=>{
+        setTouching(false)
         if(!start.current)return
         const end=e.changedTouches[0],dx=end.clientX-start.current.clientX
         if(Math.abs(dx)>Math.max(50,Math.abs(end.clientY-start.current.clientY)))step(dx<0?1:-1)
         start.current=null
       }}>
-      <Image key={img} src={src} width={900} height={600} sizes="(max-width:760px) 65vw, 45vw" alt={description} preload/>
-      <div className="leadCopy" key={id} aria-live="polite">
+      {slides.map(([k,,,,,title,photo],i)=><Image key={photo+k} className="spotPhoto" aria-hidden={k!==id} src={photo} width={900} height={600} sizes="(max-width:760px) 46vw, 330px" alt={title} preload={i===0}/>)}
+      <div className="leadCopy" key={id} aria-live={stopped?'polite':'off'}>
         <span className="flag">{category}</span>
         <h1>{first}<br/>{last}</h1><p>{description}</p>
         <button onClick={()=>visit(id)}>{live.length?'View product':'Preview item'} <ArrowRight/></button>
@@ -79,12 +117,13 @@ export function Campaign({onRead,items}){
         <button aria-label="Previous banner" onClick={()=>step(-1)}><ArrowLeft/></button>
         {slides.map(([k,label],i)=><button key={k} aria-label={label} aria-pressed={i===index} onClick={()=>setIndex(i)}/>)}
         <button aria-label="Next banner" onClick={()=>step(1)}><ArrowRight/></button>
+        <button aria-label={paused?'Play Spotlight':'Pause Spotlight'} onClick={()=>setPaused(v=>!v)}>{paused?<Play/>:<Pause/>}</button>
       </div>
     </section>
     <div className="pair">
       {[1,2].map(n=>slides[(index+n)%slides.length]||issues[n]).map(([k,label,,,image,,photo],n)=>
         <button className={'mini '+image} key={n} onClick={()=>visit(k)}>
-          <Image src={photo} alt="" width={540} height={360} sizes="(max-width:760px) 46vw, 24vw"/>
+          <Image key={photo} src={photo} alt="" width={540} height={360} sizes="(max-width:760px) 46vw, 170px"/>
           <span>{label}<ArrowUpRight/></span>
         </button>)}
     </div>

@@ -309,26 +309,125 @@ body{font-size:14px}h1,.cartSpace h1{font-size:25px}h2,.opening h2,.guideShelf h
 @media(prefers-reduced-motion:reduce){.tile:hover{transform:none}}
 
 .specLine{color:var(--muted);font-size:15px;max-width:48ch;margin-top:-6px}
-#featured .tiles:has(>:nth-child(4)){--feature-fill:#eef0fa}
-#featured .tile:nth-child(8n){--feature-fill:#f6f0e9}
-@media(min-width:1120px){
- #featured .tiles:has(>:nth-child(4)){grid-template-columns:repeat(5,minmax(0,1fr))}
- #featured .tileActions button span{display:none}
- #featured .tileActions button{padding:10px}
- #featured .tiles:has(>:nth-child(4)) .tile:is(:nth-child(8n+1),:nth-child(8n)){
-   display:grid;grid-column:span 2;grid-template-columns:54% 1fr;grid-template-rows:1fr auto;background:var(--feature-fill);border-color:transparent;gap:10px}
- #featured .tiles:has(>:nth-child(4)) .tile:is(:nth-child(8n+1),:nth-child(8n))>a{display:contents}
- #featured .tiles:has(>:nth-child(4)) .tile:is(:nth-child(8n+1),:nth-child(8n)) .tileImage{grid-row:1/-1;display:grid;align-items:center}
- #featured .tiles:has(>:nth-child(4)) .tile:is(:nth-child(8n+1),:nth-child(8n)) .caption{align-self:center;padding:36px 12px 0}
- #featured .tile:is(:nth-child(8n+1),:nth-child(8n)) h3{font-size:21px;-webkit-line-clamp:4}
- #featured .tile:is(:nth-child(8n+1),:nth-child(8n)) .tileActions{border-color:#18234924}
+.front.storeMain{width:min(1480px,96%);padding-top:18px}
+.homeGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 12px;align-items:start}
+.homeGrid>*{grid-column:1/-1}
+.homeGrid>section{gap:12px}
+.homeGrid .mosaic{gap:12px}
+.homeGrid .lead{min-height:0;height:clamp(266px,21vw,300px);transition:background-color .6s}
+.homeGrid .mosaic .lead{background-image:linear-gradient(115deg,transparent 16%,#faf9f6cc);background-color:var(--scene)}
+.homeGrid .leadCopy{padding:18px 0 46px 5%;width:49%}
+.homeGrid .leadCopy h1{font-size:clamp(29px,2.65vw,41px);margin:9px 0}
+.homeGrid .leadCopy p{font-size:14px;line-height:1.3;-webkit-line-clamp:2;margin-bottom:12px}
+.homeGrid .leadCopy button{padding:9px 14px;font-size:13px}
+.homeGrid .pager{bottom:6px}
+.homeGrid .pager button[aria-label$="banner"]{width:28px}
+.homeGrid .pager button:last-child{margin-left:4px;border-radius:50%;background:#ffffff8a}
+.homeGrid .pair{gap:12px}
+.homeGrid .mini span{font-size:clamp(13px,1.2vw,20px);max-width:50%;padding-left:5%}
+.homeGrid .lineTitle h2{font-size:clamp(19px,1.75vw,25px)}
+.homeGrid .departments{grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
+.homeGrid .departments img{height:66px;width:38%;padding:4px}
+.homeGrid .departments span{font-size:13px;gap:4px}
+@media(min-width:801px){
+ .homeGrid .departments button:last-child:nth-child(4n+3){grid-column:span 2}
+ .homeGrid .departments button:last-child:nth-child(4n+3) span{display:flex;align-items:center;justify-content:space-between;flex:1;padding-right:16px}
 }
-@media(max-width:580px){
- #featured .tiles:has(>:nth-child(3)) .tile:nth-child(5n+1){grid-column:span 2;display:grid;grid-template-columns:46% 1fr;grid-template-rows:1fr auto;background:var(--feature-fill);gap:6px}
- #featured .tiles:has(>:nth-child(3)) .tile:nth-child(5n+1)>a{display:contents}
- #featured .tiles:has(>:nth-child(3)) .tile:nth-child(5n+1) .tileImage{grid-row:1/-1;display:grid;align-items:center}
- #featured .tiles:has(>:nth-child(3)) .tile:nth-child(5n+1) .caption{padding:10px 32px 0 6px;align-self:center}
- #featured .tiles:has(>:nth-child(3)) .tile:nth-child(5n+1) h3{-webkit-line-clamp:3;font-size:16px}
+.homeGrid #featured .tiles{grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.homeGrid .tile{gap:9px;padding:5px;border-radius:16px}
+.homeGrid .tile .tileImage img{aspect-ratio:1.17;padding:5%}
+.homeGrid .tile .caption{padding:8px 7px 0}
+.homeGrid .caption h3{font-size:15px}
+.homeGrid .tileActions{padding-top:8px;margin: auto 6px 5px;gap:4px}
+.homeGrid .tileActions strong{font-size:15px}
+.homeGrid .tileActions button{padding:9px}
+.homeGrid .tileActions button span{display:none}
+.homeGrid .catalogEnd{padding:0 0 10px}
+.giftDuo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.giftBanner{
+ position:relative;isolation:isolate;display:flex;flex-direction:column;align-items:center;
+ overflow:hidden;text-align:center;border-radius:18px;padding:28px 0 22px;
+ color:white;background:radial-gradient(ellipse at 50% 8%,#142b50,transparent 50%),linear-gradient(#030a17 60%,#0f2241);
+ box-shadow:0 8px 22px #0a1c3a12;gap:15px
+}
+.giftBanner:hover{color:white;text-decoration:none}
+.giftBanner:before{content:"";position:absolute;inset:7px;border:1px solid #eacd8c66;border-radius:13px;pointer-events:none}
+.giftBrand,.giftCta{display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.giftBrand{font-weight:800;font-size:16px;letter-spacing:-.05em}
+.giftBrand i{width:4px;height:19px;background:#ffdf9f;transform:skew(-15deg);border-radius:5px;box-shadow:-6px 3px 0 -0.4px #d79f54,6px 1px 0 -1px #fff1c6;margin-right:4px}
+.giftBanner strong{font:normal clamp(25px,2.25vw,36px)/1.04 Georgia,serif;letter-spacing:-.045em}
+.giftBanner em{display:block;color:#ffdc95;font-size:1.32em}
+.giftArt{display:block;width:100%;aspect-ratio:1;background:url('/editorial/new-year-2027.webp') left center/200% 100% no-repeat;mask-image:linear-gradient(transparent,#000 11% 88%,transparent);transition:transform .8s ease}
+.giftBanner:last-child .giftArt{background-position:right center}
+.giftBanner:hover .giftArt{transform:scale(1.045)}
+.giftName{font-size:13px;padding:0 12px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.7em;text-wrap:balance}
+.giftCta{font-size:13px;font-weight:750;background:linear-gradient(105deg,#e7b66a,#fff0c6 50%,#ecbe79);color:#071531;border-radius:40px;padding:11px 18px}
+.giftBanner>.lucide-snowflake{position:absolute;width:16px;top:9%;left:9%;color:#ffdf9b;opacity:.7;transform:rotate(12deg)}
+.giftBanner>.lucide-snowflake:last-child{top:29%;left:auto;right:7%;width:13px;color:white}
+@media(min-width:1100px){
+ .front.storeMain{width:min(1380px,96%)}
+ .homeGrid:has(.giftDuo){grid-template-columns:minmax(0,1fr) min(66%,870px) minmax(0,1fr);column-gap:clamp(14px,1.45vw,22px)}
+ .homeGrid:has(.giftDuo)>:not(.giftDuo){grid-column:2}
+ .giftDuo{display:contents}
+ .giftBanner{position:sticky;top:16px;grid-column:1;grid-row:1/5;align-self:start}
+ .giftBanner:last-child{grid-column:3}
+}
+@media(min-width:1100px) and (max-width:1119px){
+ .homeGrid #featured .tiles{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-width:1099px){
+ .front.storeMain{width:94%}
+ .giftBanner{display:grid;grid-template-columns:1fr min(40%,160px);grid-template-rows:auto 1fr auto;gap:6px;padding:17px 12px 17px 20px;justify-items:start;text-align:left}
+ .giftBrand{font-size:13px;padding-left:6px}
+ .giftBanner strong{font-size:clamp(20px,2.75vw,28px)}
+ .giftBanner em{display:inline;font-size:1.06em}
+ .giftName{display:none}
+ .giftCta{font-size:12px;padding:8px 15px}
+ .giftArt{grid-column:2;grid-row:1/4;mask-image:radial-gradient(ellipse,#000 56%,transparent 76%)}
+ .giftBanner>.lucide-snowflake{top:9%;left:44%}
+ .giftBanner>.lucide-snowflake:last-child{top:auto;bottom:12%;right:44%}
+}
+@media(max-width:760px){
+ .giftDuo{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;gap:10px;border-radius:16px}
+ .giftBanner{flex:0 0 92%;scroll-snap-align:center;grid-template-columns:1fr min(39%,125px);padding:12px 10px 12px 18px}
+ .giftBanner strong{font-size:clamp(19px,5.5vw,25px)}
+ .giftBanner>.lucide-snowflake:last-child{display:none}
+}
+.homeGrid .mosaic .lead{transition:background-color 1.1s ease-in-out}
+.homeGrid .lead .spotPhoto{animation:none;transition:opacity 1.05s ease-in-out,transform 1.15s cubic-bezier(.25,.55,.4,1)}
+.homeGrid .lead .spotPhoto[aria-hidden=true]{opacity:0;transform:translateX(6%) scale(.98)}
+.homeGrid .leadCopy{animation:rise .92s ease-out}
+.homeGrid .pair .mini img{animation:floatIn 1s ease-out}
+.homeGrid .pager button[aria-pressed]:before{transition:width .65s ease}
+@media(max-width:800px){
+ .homeGrid .pair{display:none}
+ .homeGrid .mosaic{grid-template-columns:1fr}
+ .homeGrid #featured .tiles{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .homeGrid .departments{display:flex;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:thin;padding-bottom:3px}
+ .homeGrid .departments button{flex-direction:column;gap:4px;padding:7px;flex:0 0 clamp(83px,21vw,112px);scroll-snap-align:start}
+ .homeGrid .departments img{width:52px;height:52px}
+ .homeGrid .departments span{font-size:12px;padding:0}
+ .homeGrid .departments svg{display:none}
+}
+@media(max-width:640px){
+ .front.storeMain{padding-top:10px}
+ .homeGrid{gap:16px 9px}
+ .homeGrid .lead{height:218px}
+ .homeGrid .leadCopy h1{font-size:clamp(22px,6.3vw,30px)}
+ .homeGrid .leadCopy button{font-size:12px;padding:8px 10px;gap:6px}
+ .homeGrid .leadCopy button svg{width:16px}
+ .homeGrid .leadCopy .flag{font-size:10px}
+ .homeGrid .mosaic .lead>img{height:74%;top:7%}
+ .homeGrid .departments{gap:6px}
+ .homeGrid .departments img{height:42px;width:42px}
+ .homeGrid .departments span{font-size:clamp(10px,2.65vw,12px)}
+ .homeGrid .lineTitle{gap:6px;flex-wrap:wrap}
+ .homeGrid .lineTitle :is(a,button){font-size:12px}
+ .homeGrid #featured .tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+ .homeGrid .tile .tileImage img{aspect-ratio:1.24}
+ .homeGrid .caption h3{font-size:14px}
+ .homeGrid .tileActions strong{font-size:13px}
+ .homeGrid .tileActions button{padding:7px}
 }
 
 /* Storefront product photography */

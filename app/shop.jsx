@@ -5,7 +5,7 @@ import {Favorites,useWishlist} from './wishlist-ui'
 import {ShoppingCart,useCart} from './cart-ui'
 import Image from 'next/image'
 import {StoreHeader,StoreFooter} from './store-frame'
-import {Campaign,PreviewDepartments,StoryDialog,departments} from './campaign'
+import {Campaign,NewYearPicks,PreviewDepartments,StoryDialog,departments} from './campaign'
 import ProductTile,{itemLabel} from './product-tile'
 import {ArrowUpRight,ArrowRight,Minus,Plus,X,Search,SlidersHorizontal,LayoutGrid,List,Truck,RotateCcw,ZoomIn} from 'lucide-react'
 import ProductPrice from './product-price'
@@ -146,6 +146,7 @@ export default function Shop({items:source,p,wishlist=false,cartPage=false}){
  </section></div>
  <Community model={community} product={p.id} signedIn={signedIn}/>
  {cards('You may also like',moreItems.slice(0,4),'related')}</>:<>
+   <div className="homeGrid">
    <Campaign items={items} onRead={openStory}/>
    <section id="departments">
      <div className="lineTitle"><h2>Browse departments</h2>
@@ -153,6 +154,7 @@ export default function Shop({items:source,p,wishlist=false,cartPage=false}){
      </div>
      {categories}
    </section>
+   <NewYearPicks items={items}/>
    {items.length?<>
      {cards('The selection',items.slice(0,limit),'featured')}
      {hasMore&&<div className="catalogEnd">
@@ -163,6 +165,7 @@ export default function Shop({items:source,p,wishlist=false,cartPage=false}){
      <div><h2>Our store is in preview</h2><p>New orders are paused. You can still review your order history.</p></div>
      <a href="/profile?orders=1">My orders <ArrowRight/></a>
    </section>}
+   </div>
  </>}
  </main>
  <StoreFooter/>
