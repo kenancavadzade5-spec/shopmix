@@ -3,6 +3,7 @@ import { useState, useEffect, useRef } from "react";
 import {StoreHeader,StoreFooter} from '../store-frame'
 import {UserRound,Package,Heart,MapPin,Bell,Shield,LogOut,ArrowLeft,ChevronRight,PanelsTopLeft} from 'lucide-react'
 import Orders from "./orders";
+import AccountSeason from '../account-season'
 import ProfileStatus from "./status";
 const labels = [
   "My profile",
@@ -129,7 +130,7 @@ export default function Account({ initialUser = null }) {
     </form>
   );
   return (
-    <><StoreHeader/><div className="account">
+    <><StoreHeader/><AccountSeason><div className="account">
       <main>
         {tab===null?<div className="accountHub">
           <div className="member">
@@ -247,6 +248,6 @@ export default function Account({ initialUser = null }) {
         <p role="alert">{note}</p>
         <a href="/auth/google">Sign in again with Google</a>
       </dialog>
-    </div><StoreFooter/></>
+    </div></AccountSeason><StoreFooter/></>
   );
 }

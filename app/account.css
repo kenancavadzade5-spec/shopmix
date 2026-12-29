@@ -20,4 +20,18 @@
 .account label{display:block;font-size:14px}.account input{margin-top:6px}.account input[type=checkbox]{width:auto}
 .account dialog{max-width:min(92%,440px)}.account dialog form{margin:16px 0}
 .connected img{width:28px}
+.accountSeason{display:grid;align-items:start;width:min(1380px,96%);margin:24px auto 50px;gap:20px;grid-template-columns:minmax(0,1fr) min(66%,870px) minmax(0,1fr)}
+.accountSeason>.account,.accountSeason>main{grid-column:2;grid-row:1}
+.accountSeason main{margin:0 auto;width:100%;padding:0}
+.accountSeason .giftBanner{grid-row:1}
+.accountSeason .access{margin:0}
+@media(max-width:1099px){
+ .accountSeason{width:min(940px,94%);grid-template-columns:minmax(0,1fr);margin-top:14px;gap:16px}
+ .accountSeason>.account,.accountSeason>main{grid-column:1;grid-row:2}
+ .accountSeason .giftBanner{padding:10px 14px;grid-template-columns:1fr 90px;gap:4px}
+ .accountSeason .giftBanner strong{font-size:20px}
+ .accountSeason .giftCta{background:none;color:var(--giftAccent);padding:0}
+ .accountSeason .giftBrand{font-size:12px}
+ .accountSeason .giftBanner>.lucide-snowflake{display:none}
+}
 @media(max-width:740px){.member{flex-wrap:wrap;padding:16px}.member form{margin:0}.member h1{font-size:22px}.destinations,.memberTools{grid-template-columns:minmax(0,1fr)}.destinations button,.account .box{padding:16px}}

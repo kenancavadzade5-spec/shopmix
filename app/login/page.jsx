@@ -1,5 +1,6 @@
 import {pageMetadata} from '../seo.mjs'
 import "../account.css";
+import AccountSeason from '../account-season'
 import {Feature,StoreHeader,StoreFooter} from '../store-frame'
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
@@ -17,7 +18,7 @@ export default async function Login({ searchParams }) {
   )
     redirect(["feedback","fulfillment"].includes(next) ? "/admin?section="+next : next === "admin" ? "/admin" : next ? "/" + next + "?resume=1" : "/profile");
   return (
-    <><StoreHeader account="/login"/><main className="storeMain">
+    <><StoreHeader account="/login"/><AccountSeason><main className="storeMain">
       <Feature image="036613ce6d4bc58a" tag="YOUR SHOPMIX" title="Welcome back.">
           <p>Sign in to see your saved pieces, delivery addresses and order history.</p>
           {params.error && (
@@ -51,6 +52,6 @@ export default async function Login({ searchParams }) {
         shared devices. Deleting your ShopMix account removes your profile and
         saved contact information.<a href="#">Close</a>
       </section>
-    </div></main><StoreFooter/></>
+    </div></main></AccountSeason><StoreFooter/></>
   );
 }

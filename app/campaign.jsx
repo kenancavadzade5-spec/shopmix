@@ -50,14 +50,14 @@ export function PreviewDepartments({onRead}){
     </button>)}</div>
 }
 
-export function NewYearPicks({items}){
+export function NewYearPicks({items=[],picks}){
   const choices=items.filter(p=>p.slug&&p.photo&&p.currency==='USD'&&p.in_stock!==false)
   const watch=choices.find(p=>/wristwatch/i.test(p.name))||choices[0]
   const bracelet=choices.find(p=>/bracelet/i.test(p.name)&&p!==watch)||choices.find(p=>p!==watch)
-  if(!watch||!bracelet)return null
+  if(!picks&&(!watch||!bracelet))return null
   return <div className="giftDuo">
-    {[watch,bracelet].map((item,i)=>
-      <a key={item.id} className="giftBanner" href={'/product/'+encodeURIComponent(item.slug)} title={item.name}>
+    {(picks||[watch,bracelet]).map((item,i)=>
+      <a key={item.slug} className="giftBanner" href={'/product/'+encodeURIComponent(item.slug)} title={item.name}>
         <span className="giftBrand"><i aria-hidden="true"/>ShopMix</span>
         <strong>{i?'Discover':'New Year'} <em>{i?'2027':'Picks'}</em></strong>
         <span className="giftArt" aria-hidden="true"/>

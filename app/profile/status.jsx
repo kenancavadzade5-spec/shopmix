@@ -1,10 +1,11 @@
 import {StoreHeader} from '../store-frame'
+import AccountSeason from '../account-season'
 
 export default function ProfileStatus({error = false}) {
   return (
     <div className="account">
       <StoreHeader/>
-      <main className="profileStatus">
+      <AccountSeason><main className="profileStatus">
         <h1>My account</h1>
         <section className="box" role={error ? "alert" : "status"}>
           {error ? <>
@@ -15,7 +16,7 @@ export default function ProfileStatus({error = false}) {
             <div className="profilePlaceholder" aria-hidden="true" />
           </>}
         </section>
-      </main>
+      </main></AccountSeason>
     </div>
   );
 }
