@@ -92,3 +92,12 @@ test('latest language, exact prices and stock labels across turns',async t=>{
   assert.equal(c.language,'en')
   assert.equal(c.products.length,1)
 })
+
+test('Turkish and Azerbaijani switch immediately despite previous language',async()=>{
+  const {explicitLanguage}=await import('../app/api/shopmix-ai/engine.mjs')
+  assert.equal(explicitLanguage('İade nasıl yapılır?'),'tr')
+  assert.equal(explicitLanguage('İkisini müqayisə et'),'az')
+  assert.equal(explicitLanguage('25 doların altında bir telefon standı önerir misin?'),'tr')
+  assert.equal(explicitLanguage('25 dollardan ucuz telefon altlığı var?'),'az')
+  assert.equal(explicitLanguage('Under $20'),null)
+})
