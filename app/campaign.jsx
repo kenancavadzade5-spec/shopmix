@@ -1,7 +1,7 @@
-﻿'use client'
+'use client'
 
 import {useEffect,useRef,useState} from 'react'
-import Image from 'next/image'
+import Image from './store-image'
 import {ArrowLeft,ArrowRight,ArrowUpRight,X,BookOpen,Pause,Play,Snowflake} from 'lucide-react'
 
 

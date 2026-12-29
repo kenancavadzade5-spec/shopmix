@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400">
+<rect width="400" height="400" fill="#f3f4fb"/>
+<g fill="none" stroke="#6068a3" stroke-width="6" stroke-linejoin="round">
+<path d="M145 133h110l8 102H137z"/><path d="M174 152v-31a26 26 0 0 1 52 0v31"/>
+</g>
+<g font-family="Arial,sans-serif" text-anchor="middle" fill="#34395e">
+<text x="200" y="200" font-size="22" font-weight="bold">ShopMix</text>
+<text x="200" y="287" font-size="25">Image unavailable</text>
+</g></svg>

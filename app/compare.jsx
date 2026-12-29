@@ -1,4 +1,4 @@
-import Image from 'next/image'
+import Image from './store-image'
 import {useState} from 'react'
 import ProductPrice from './product-price'
 import {itemLabel} from './product-tile'

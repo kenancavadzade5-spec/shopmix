@@ -1,4 +1,4 @@
-import Image from 'next/image'
+import Image from './store-image'
 import {useRef,useState} from 'react'
 import {Plus,Eye,X,ArrowUpRight} from 'lucide-react'
 import ProductPrice from './product-price'

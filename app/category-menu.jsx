@@ -1,8 +1,8 @@
-﻿'use client'
+'use client'
 
 import {useEffect,useRef,useState} from 'react'
 import {matching} from './discovery.mjs'
-import Image from 'next/image'
+import Image from './store-image'
 import {Search} from 'lucide-react'
 import ProductPrice from './product-price'
 

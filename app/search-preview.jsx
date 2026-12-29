@@ -1,7 +1,7 @@
 'use client'
 import {useState} from 'react'
 import {under} from './discovery.mjs'
-import Image from 'next/image'
+import Image from './store-image'
 import {ArrowRight,Flame,Sparkles} from 'lucide-react'
 import ProductPrice from './product-price'
 import {itemLabel} from './product-tile'

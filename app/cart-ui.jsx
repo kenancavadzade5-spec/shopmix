@@ -1,6 +1,6 @@
 'use client'
 import {useEffect,useRef,useState} from 'react'
-import Image from 'next/image'
+import Image from './store-image'
 
 import {resumeCart} from './(purchase)/resume-cart.mjs'
 import {Feature} from './store-frame'
