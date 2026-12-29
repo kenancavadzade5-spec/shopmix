@@ -1,6 +1,7 @@
 ﻿'use client'
 
 import {useEffect,useRef,useState} from 'react'
+import {matching} from './discovery.mjs'
 import Image from 'next/image'
 import {Search} from 'lucide-react'
 import ProductPrice from './product-price'
@@ -9,7 +10,7 @@ export function CategoryList({entries,items,select,focus=false}){
   const [query,setQuery]=useState('')
   const [active,setActive]=useState(entries[0]?.[0])
   const term=query.trim().toLowerCase()
-  const matches=items.filter(item=>term?item.name.toLowerCase().includes(term):item.category===active)
+  const matches=term?matching(items,term):items.filter(item=>item.category===active)
   function move(e){
     if(!['ArrowDown','ArrowUp'].includes(e.key))return
     e.preventDefault()

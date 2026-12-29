@@ -9,6 +9,8 @@ import {Campaign,NewYearPicks,PreviewDepartments,StoryDialog,departments} from '
 import ProductTile,{itemLabel} from './product-tile'
 import {ArrowUpRight,ArrowRight,Minus,Plus,X,Search,SlidersHorizontal,LayoutGrid,List,Truck,RotateCcw,ZoomIn} from 'lucide-react'
 import ProductPrice from './product-price'
+import Compare from './compare'
+import {matching,regularPrice,under,recentItems} from './discovery.mjs'
 import SearchPreview from './search-preview'
 import Community,{Summary,Specifications,useCommunity} from './community'
 const imageSizes={
@@ -57,13 +59,31 @@ export default function Shop({items:source,p,wishlist=false,cartPage=false}){
  function openStory(i){dialog.current.close();read(i)}
  const [listMode,setListMode]=useState(false)
  const [department,setDepartment]=useState('')
+ const [budget,setBudget]=useState('')
+ const [first,setFirst]=useState(null)
+ const compareDialog=useRef(null)
+ function compare(item){setFirst(item);compareDialog.current.showModal()}
+ const [recent,setRecent]=useState([])
+ useEffect(()=>{
+   try{
+     const ids=JSON.parse(sessionStorage.getItem('shopmix.recent')||'[]')
+     const list=recentItems(items,[p?.id,...(Array.isArray(ids)?ids:[])])
+     setRecent(list)
+     sessionStorage.setItem('shopmix.recent',JSON.stringify(list.map(x=>x.id)))
+   }catch{}
+ },[items,p?.id])
+ function clearRecent(){
+   setRecent([])
+   try{sessionStorage.removeItem('shopmix.recent')}catch{}
+ }
  const [order,setOrder]=useState('all')
  const {ids,mode,heart,error}=useWishlist()
  function show(title){P(title);O(false);dialog.current.showModal()}
- function search(s){setDepartment('');setOrder('all');S(s);F(s||'All products');show('Search results')}
- const matches=s=>items.filter(x=>(x.name+' '+x.category).toLowerCase().includes(s.toLowerCase().trim())||s==='All products')
- const results=panel==='Search results'?matches(filter).filter(x=>!department||department===x.category):[]
- if(order==='price')results.sort((a,b)=>a.currency===b.currency?a.cents-b.cents:a.currency==='USD'?-1:1)
+ function search(s,max=''){setBudget(max);s=s.trim();setDepartment('');setOrder('all');S(s);F(s||'All products');show('Search results')}
+ const matches=s=>matching(items,s)
+ const results=panel==='Search results'?matches(filter==='All products'?'':filter)
+   .filter(x=>(!department||department===x.category)&&(!budget||under(x,budget))):[]
+ if(order==='price'||order==='high')results.sort((a,b)=>a.currency===b.currency?(regularPrice(a)-regularPrice(b))*(order==='high'?-1:1):a.currency==='USD'?-1:1)
  if(order==='latest')results.sort((a,b)=>b.id-a.id)
  const saved=ids.map(id=>items.find(x=>x.id===id)).filter(Boolean)
  const basket=useCart(items,cartPage)
@@ -71,7 +91,7 @@ export default function Shop({items:source,p,wishlist=false,cartPage=false}){
  function cards(title,list,id){
    return list.length>0&&<section id={id}>
      <div className="lineTitle"><h2>{title}</h2>{id==='featured'&&hasMore&&<a href="#storeFooter" onClick={()=>document.getElementById('storeFooter').focus({preventScroll:true})}>Skip to footer</a>}{id==='featured'&&<button onClick={()=>search('')}>View all <ArrowUpRight size={16}/></button>}</div>
-     <div className="tiles">{list.map(x=><ProductTile key={x.id} item={x} {...{heart,add,busy}}/>)}</div>
+     <div className="tiles">{list.map(x=><ProductTile key={x.id} item={x} compare={items.length>1?compare:null} {...{heart,add,busy}}/>)}</div>
    </section>
  }
  const entries=useMemo(()=>{
@@ -109,7 +129,7 @@ export default function Shop({items:source,p,wishlist=false,cartPage=false}){
  const searchForm=<form onSubmit={e=>{e.preventDefault();search(query)}} onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))O(false)}} onKeyDown={e=>{if(e.key==='Escape')O(false)}}>
  <input aria-label="Search products" type="search" placeholder="Search products and departments" value={query} onFocus={()=>O(true)} onClick={()=>O(true)} onChange={e=>{S(e.target.value);O(true)}}/>
  <button aria-label="Search"><Search/></button>
- {open&&<SearchPreview items={items} matches={matches(query)} term={query.trim()} browse={()=>{O(false);show('Categories')}}/>}</form>
+ {open&&<SearchPreview recent={recent} clearRecent={clearRecent} deals={()=>search('','25')} items={items} matches={matches(query)} term={query.trim()} browse={()=>{O(false);show('Categories')}}/>}</form>
  return <>
  <StoreHeader account={signedIn?'/profile':'/login'} search={searchForm} count={count} saved={saved.length}
    categories={<CategoryMenu entries={entries} items={items} select={selectCategory}/>} openCategories={()=>show('Categories')}/>
@@ -142,6 +162,7 @@ export default function Shop({items:source,p,wishlist=false,cartPage=false}){
      <small>Checkout is paused. You can still save items.</small>
    </div>
    <div className="productHelp"><a href="/shipping"><Truck/> US delivery</a><a href="/refund"><RotateCcw/> Returns</a></div>
+   {items.some(x=>x.id!==p.id)&&<button className="compareKey" onClick={()=>compare(p)}>Compare products</button>}
    {p.description&&<p className="smDescription">{p.description}</p>}
    <Specifications item={p} label={label} extra={community.data?.specs}/>
    <details><summary>Shipping &amp; delivery</summary>
@@ -176,6 +197,10 @@ export default function Shop({items:source,p,wishlist=false,cartPage=false}){
  </main>
  <StoreFooter/>
  {story!==null&&<StoryDialog story={story} close={()=>read(null)}/>}
+ <dialog className="storeDialog" aria-label="Compare products" ref={compareDialog} onClose={()=>setFirst(null)}>
+   <div className="lineTitle"><h2>Compare products</h2><button className="round" aria-label="Close comparison" onClick={()=>compareDialog.current.close()}><X/></button></div>
+   {first&&<Compare first={first} items={items}/>}
+ </dialog>
  <dialog className="storeDialog" ref={dialog} onClose={()=>P('')}>
    <div className="lineTitle"><h2>{panel}</h2><button className="round" onClick={()=>dialog.current.close()} aria-label="Close"><X/></button></div>
    {panel==='Image'&&p&&<Image src={'/'+p.photo} alt={p.name} width={1200} height={1200}/>}
@@ -190,14 +215,18 @@ export default function Shop({items:source,p,wishlist=false,cartPage=false}){
        <select aria-label="Filter department" value={department} onChange={e=>setDepartment(e.target.value)}>
          <option value="">All departments</option>{cats.map(c=><option key={c}>{c}</option>)}
        </select>
+       <select aria-label="Item budget" value={budget} onChange={e=>setBudget(e.target.value)}>
+         <option value="">Any price</option>{[15,25,50,100].map(n=><option key={n} value={n}>Under ${n}</option>)}
+       </select>
        <select aria-label="Sort products" value={order} onChange={e=>setOrder(e.target.value)}>
-         <option value="all">Recommended</option><option value="latest">Latest</option><option value="price">Lowest price</option>
+         <option value="all">Recommended</option><option value="latest">Latest</option><option value="price">Lowest price</option><option value="high">Highest price</option>
        </select>
        <button className="round" aria-label="Toggle list view" aria-pressed={listMode} onClick={()=>setListMode(v=>!v)}>{listMode?<LayoutGrid/>:<List/>}</button>
      </div>}
      {results.length?<div className={listMode?'asList':''}>{cards((department||filter)+' ('+results.length+')',results,'matches')}</div>:
        <section className="noResults"><h3>{items.length?'No products found':'Our store is in preview'}</h3>
          <p>{items.length?'Try a different keyword or department.':'Browse departments while the collection is being prepared.'}</p>
+         {items.length>0&&<button onClick={()=>search('')}>Clear search &amp; filters</button>}
          {categories}
        </section>}
    </>}

@@ -514,3 +514,19 @@ body{font-size:14px}h1,.cartSpace h1{font-size:25px}h2,.opening h2,.guideShelf h
 .categoryList .categoryChoices button:is(:hover,:focus-visible){background:var(--tint);color:var(--action);outline:2px solid var(--action);outline-offset:-2px}
 .categoryChoices img{width:48px;height:48px;flex:none;object-fit:contain;border-radius:8px;background:white}
 @media(max-width:600px){.categoryChoices{grid-template-columns:1fr}.categoryList .searchAgain input{font-size:16px}}
+
+/* Shopping tools */
+.previewTabs{flex-wrap:wrap}
+.compareSelect{display:grid;gap:8px;font-weight:600}
+.compareSelect select{width:100%;min-width:0;border:1px solid var(--rule);border-radius:12px;padding:12px;background:var(--wash);color:var(--ink);text-overflow:ellipsis}
+.comparePair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:18px 0;overflow-wrap:anywhere}
+.comparePair section,.comparePair a{display:grid;gap:10px;align-content:start;min-width:0}
+.comparePair img{width:100%;height:clamp(110px,24vw,240px);object-fit:contain;background:var(--wash);border-radius:14px}
+.comparePair summary{cursor:pointer;color:var(--action)}
+.comparePair small{color:var(--action)}
+button.compareKey{background:var(--tint);color:var(--action);margin:10px 0;padding:10px 14px}
+@media(max-width:540px){
+ .comparePair{font-size:13px}
+ .filterBar select{flex:1 1 38%;min-width:0;max-width:100%}
+ .previewTabs button{flex:1 1 38%}
+}

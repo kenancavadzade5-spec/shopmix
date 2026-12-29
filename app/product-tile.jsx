@@ -11,7 +11,7 @@ export function itemLabel(item){
   return {name,headline,subtitle,option:suffix.join(' · '),category:item.category?.split(' > ').at(-1)}
 }
 
-export default function ProductTile({item,heart,add,busy}){
+export default function ProductTile({item,heart,add,busy,compare}){
   const modal=useRef(null)
   const [preview,setPreview]=useState(false)
   const canAdd=item.currency==='USD' && item.in_stock!==false
@@ -38,6 +38,7 @@ export default function ProductTile({item,heart,add,busy}){
           <span className="eyebrow">{category}</span>
           <h2>{item.name}</h2>
           <strong><ProductPrice item={item}/></strong>
+          {compare&&<button className="compareKey" onClick={()=>{modal.current.close();compare(item)}}>Compare products</button>}
           {item.description&&<p>{item.description}</p>}
           {canAdd&&<button disabled={busy} onClick={()=>{modal.current.close();add(item)}}>Add to bag</button>}
           <a href={'/product/'+encodeURIComponent(item.slug)}>View details <ArrowUpRight size={18}/></a>
